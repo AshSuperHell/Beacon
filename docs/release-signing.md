@@ -29,10 +29,10 @@ keyPassword=<密钥口令>
 | 密钥算法 | RSA 4096 |
 | 别名 | `beacon` |
 | 证书主题 | `CN=Beacon, OU=Beacon, O=Beacon, L=Shanghai, ST=Shanghai, C=CN` |
-| 有效期 | 10000 天 |
+| 有效期 | 36500 天（100 年，至 2126-12-05，永久生效） |
 | 生成日期 | 2026-12-29 |
-| 证书 SHA-256 | `0E:7D:0B:FC:70:1B:8C:99:0E:35:87:9B:32:F1:F4:A5:63:58:8F:7E:0F:E7:3D:8F:C1:8A:2E:44:CE:CD:96:73` |
-| 证书 SHA-1 | `80:0B:64:AA:3E:95:66:D9:31:A3:B7:ED:98:E4:BB:50:18:5B:8B:ED` |
+| 证书 SHA-256 | `15:30:D8:81:80:29:76:9E:54:72:A6:F6:77:27:BD:E9:15:8E:75:03:B9:F0:4B:20:6E:12:05:73:D2:D9:FE:B0` |
+| 证书 SHA-1 | `11:36:26:B0:88:E3:F2:39:34:46:1A:AB:46:5D:18:F1:1A:96:FA:45` |
 
 口令不写入本文件，见本机 `keystore.properties` 和 `keystore/密钥说明.txt`。
 
@@ -58,7 +58,7 @@ $env:JAVA_HOME='C:\Users\ling\.jdks\temurin-21'
 ```powershell
 & 'C:\Users\ling\.jdks\temurin-21\bin\keytool.exe' -genkeypair -v `
   -keystore keystore\beacon-release.jks -alias beacon `
-  -keyalg RSA -keysize 4096 -validity 10000 -storetype PKCS12 `
+  -keyalg RSA -keysize 4096 -validity 36500 -storetype PKCS12 `
   -storepass <口令> -keypass <口令> `
   -dname "CN=Beacon, OU=Beacon, O=Beacon, L=Shanghai, ST=Shanghai, C=CN"
 ```
