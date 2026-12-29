@@ -3,6 +3,10 @@
 .idea/
 **/build/
 local.properties
+keystore.properties
+keystore/
+*.jks
+*.keystore
 *.iml
 __pycache__/
 build-output.log

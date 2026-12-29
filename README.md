@@ -31,6 +31,8 @@ Set-Location Beacon
 .\gradlew.bat :app:assembleDebug
 ```
 
-请通过 `ANDROID_HOME` 或本地 `local.properties` 指定 Android SDK 路径。构建结果位于 `app/build/outputs/apk/debug/app-debug.apk`。
+请通过 `ANDROID_HOME` 或本地 `local.properties` 指定 Android SDK 路径。调试构建结果位于 `app/build/outputs/apk/debug/app-debug.apk`。
+
+发布签名密钥保存在本机 `keystore/beacon-release.jks`，口令与路径配置在 `keystore.properties`（均不纳入 Git）；执行 `.\gradlew.bat :app:assembleRelease` 会在 `app/build/outputs/apk/release/app-release.apk` 生成签名包。详见 [docs/release-signing.md](docs/release-signing.md)。
 
 应用内置数据位于 `app/src/main/assets`。`tools` 目录中的 Python 脚本用于整理内置数据，运行应用时无需电脑或 Python。

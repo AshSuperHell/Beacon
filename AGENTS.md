@@ -4,7 +4,8 @@
 - JDK 21，本机路径 `C:\Users\ling\.jdks\temurin-21`；`JAVA_HOME` 指错会直接报 invalid directory。
 - compileSdk 37（ADK 强制），targetSdk 36，minSdk 26；AGP 8.13.2 上限 36，靠 `android.suppressUnsupportedCompileSdk=37` 放行。
 - 版本目录、`:mochi`、`:icons` 源码都来自同级 `../mochi-compose`，两仓库必须并列检出。
-- 构建 `:app:assembleDebug`，产物在 `app/build/outputs/apk/debug/app-debug.apk`。
+- 构建 `:app:assembleDebug`，产物在 `app/build/outputs/apk/debug/app-debug.apk`；发布版用 `:app:assembleRelease`，产物在 `app/build/outputs/apk/release/app-release.apk`。
+- release 签名从根目录 `keystore.properties` 读取 `storeFile`、`storePassword`、`keyAlias`、`keyPassword`；`keystore/` 和 `keystore.properties` 只存本地且已忽略，说明见 `docs/release-signing.md`。
 - 平板报签名不一致时先 `adb uninstall cn.beacon.study` 再装。
 
 ## 模块边界
@@ -70,5 +71,5 @@
 - 改数据模型必须同时改：Room 版本与迁移、解析器、asset、文档。
 - 「我的 → 数据总览」（`Overview.kt`）按学校展示基本信息完备度、年度完备度和 0-10 数据丰富指数；年度=目录35%+复试线20%+录取统计25%+录取明细20%，指数=基本信息15%+年度均值55%+覆盖维度30%，改口径时同步更新 `Overview.kt` 和 `docs/catalog.md`。
 - 当前 Room 版本为 8；新增表或字段必须补迁移并更新 `docs/`。
-- `docs/catalog.md` 写库结构与资料展示，`docs/chat.md` 写智能体与资料库，`docs/backup-format.md` 记录 `.zip` 数据包导入导出与同步规范（设计稿，未实现）；接口或表结构变更同步更新。
+- `docs/catalog.md` 写库结构与资料展示，`docs/chat.md` 写智能体与资料库，`docs/backup-format.md` 记录 `.zip` 数据包导入导出与同步规范（设计稿，未实现），`docs/release-signing.md` 记录发布签名密钥与打包流程；接口或表结构变更同步更新。
 - 删功能时连带删依赖、模块 include、文档章节，别留死代码。
