@@ -1,0 +1,938 @@
+{
+ "010|080200|全日制|2026": {
+  "applicants": 118,
+  "national": 31,
+  "qualified": 31
+ },
+ "010|085500|全日制|2026": {
+  "applicants": 260,
+  "national": 106,
+  "qualified": 106
+ },
+ "020|080900|全日制|2026": {
+  "applicants": 322,
+  "national": 121,
+  "qualified": 121
+ },
+ "020|085401|全日制|2026": {
+  "applicants": 906,
+  "national": 466,
+  "qualified": 293
+ },
+ "020|085403|全日制|2026": {
+  "applicants": 470,
+  "national": 198,
+  "qualified": 190
+ },
+ "020|140100|全日制|2026": {
+  "applicants": 38,
+  "national": 10,
+  "qualified": 10
+ },
+ "021|080900|全日制|2026": {
+  "applicants": 11,
+  "national": 5,
+  "qualified": 5
+ },
+ "021|085400|全日制|2026": {
+  "applicants": 27,
+  "national": 9,
+  "qualified": 9
+ },
+ "022|085403|非全日制|2026": {
+  "applicants": 19,
+  "national": 0,
+  "qualified": 0
+ },
+ "030|081000|全日制|2026": {
+  "applicants": 249,
+  "national": 99,
+  "qualified": 87
+ },
+ "030|085402|全日制|2026": {
+  "applicants": 657,
+  "national": 341,
+  "qualified": 251
+ },
+ "040|080800|全日制|2026": {
+  "applicants": 74,
+  "national": 20,
+  "qualified": 20
+ },
+ "040|081100|全日制|2026": {
+  "applicants": 261,
+  "national": 134,
+  "qualified": 134
+ },
+ "040|083100|全日制|2026": {
+  "applicants": 26,
+  "national": 9,
+  "qualified": 9
+ },
+ "040|085406|全日制|2026": {
+  "applicants": 863,
+  "national": 521,
+  "qualified": 285
+ },
+ "040|085410|全日制|2026": {
+  "applicants": 78,
+  "national": 30,
+  "qualified": 30
+ },
+ "040|140500|全日制|2026": {
+  "applicants": 43,
+  "national": 16,
+  "qualified": 16
+ },
+ "050|081200|全日制|2026": {
+  "applicants": 1156,
+  "national": 414
+ },
+ "050|083500|全日制|2026": {
+  "applicants": 328,
+  "national": 104
+ },
+ "050|085404|全日制|2026": {
+  "applicants": 1519,
+  "national": 779
+ },
+ "050|085405|全日制|2026": {
+  "applicants": 302,
+  "national": 109
+ },
+ "051|081200|全日制|2026": {
+  "applicants": 91,
+  "national": 17,
+  "qualified": 17
+ },
+ "052|085404|非全日制|2026": {
+  "applicants": 66,
+  "national": 6,
+  "qualified": 6
+ },
+ "060|080500|全日制|2026": {
+  "applicants": 50,
+  "national": 21,
+  "qualified": 21
+ },
+ "060|085601|全日制|2026": {
+  "applicants": 172,
+  "national": 97,
+  "qualified": 84
+ },
+ "060|085700|全日制|2026": {
+  "applicants": 6,
+  "national": 2,
+  "qualified": 2
+ },
+ "070|070100|全日制|2026": {
+  "applicants": 271,
+  "national": 18,
+  "qualified": 18
+ },
+ "070|070200|全日制|2026": {
+  "applicants": 24,
+  "national": 9,
+  "qualified": 9
+ },
+ "070|085800|全日制|2026": {
+  "applicants": 8,
+  "national": 1,
+  "qualified": 1
+ },
+ "080|020200|全日制|2026": {
+  "applicants": 23,
+  "national": 6,
+  "qualified": 6
+ },
+ "080|025100|全日制|2026": {
+  "applicants": 53,
+  "national": 29,
+  "qualified": 29
+ },
+ "080|025100|非全日制|2026": {
+  "applicants": 22,
+  "national": 5,
+  "qualified": 5
+ },
+ "080|025200|全日制|2026": {
+  "applicants": 90,
+  "national": 37,
+  "qualified": 25
+ },
+ "080|025400|全日制|2026": {
+  "applicants": 36,
+  "national": 18,
+  "qualified": 18
+ },
+ "080|027000|全日制|2026": {
+  "applicants": 36,
+  "national": 17,
+  "qualified": 17
+ },
+ "090|120100|全日制|2026": {
+  "applicants": 210,
+  "national": 72,
+  "qualified": 42
+ },
+ "090|120200|全日制|2026": {
+  "applicants": 39,
+  "national": 11,
+  "qualified": 11
+ },
+ "090|125603|全日制|2026": {
+  "applicants": 134,
+  "national": 87,
+  "qualified": 39
+ },
+ "090|125604|全日制|2026": {
+  "applicants": 84,
+  "national": 52,
+  "qualified": 36
+ },
+ "091|125100|非全日制|2026": {
+  "applicants": 172,
+  "national": 50,
+  "qualified": 50
+ },
+ "091|125601|非全日制|2026": {
+  "applicants": 225,
+  "national": 56,
+  "qualified": 56
+ },
+ "091|125604|非全日制|2026": {
+  "applicants": 70,
+  "national": 16,
+  "qualified": 16
+ },
+ "100|025300|全日制|2026": {
+  "applicants": 10,
+  "national": 4,
+  "qualified": 4
+ },
+ "100|120201|全日制|2026": {
+  "applicants": 73,
+  "national": 11,
+  "qualified": 11
+ },
+ "100|1202Z1|全日制|2026": {
+  "applicants": 5,
+  "national": 0,
+  "qualified": 0
+ },
+ "100|125300|全日制|2026": {
+  "applicants": 180,
+  "national": 112,
+  "qualified": 112
+ },
+ "100|125300|非全日制|2026": {
+  "applicants": 38,
+  "national": 7,
+  "qualified": 7
+ },
+ "100|125700|全日制|2026": {
+  "applicants": 61,
+  "national": 19,
+  "qualified": 15
+ },
+ "110|050200|全日制|2026": {
+  "applicants": 51,
+  "national": 19,
+  "qualified": 19
+ },
+ "110|055100|全日制|2026": {
+  "applicants": 4,
+  "national": 1,
+  "qualified": 1
+ },
+ "120|055200|全日制|2026": {
+  "applicants": 41,
+  "national": 7,
+  "qualified": 7
+ },
+ "120|0812Z2|全日制|2026": {
+  "applicants": 211,
+  "national": 48,
+  "qualified": 39
+ },
+ "120|135700|全日制|2026": {
+  "applicants": 68,
+  "national": 33,
+  "qualified": 33
+ },
+ "130|035102|全日制|2026": {
+  "applicants": 28,
+  "national": 6,
+  "qualified": 6
+ },
+ "130|045300|全日制|2026": {
+  "applicants": 15,
+  "national": 5,
+  "qualified": 5
+ },
+ "130|1201Z1|全日制|2026": {
+  "applicants": 1,
+  "national": 1,
+  "qualified": 1
+ },
+ "140|030500|全日制|2026": {
+  "applicants": 117,
+  "national": 41,
+  "qualified": 41
+ },
+ "150|083900|全日制|2026": {
+  "applicants": 180,
+  "national": 46,
+  "qualified": 43
+ },
+ "150|085412|全日制|2026": {
+  "applicants": 313,
+  "national": 117,
+  "qualified": 81
+ },
+ "150|145200|全日制|2026": {
+  "applicants": 14,
+  "national": 5,
+  "qualified": 5
+ },
+ "161|085404|全日制|2026": {
+  "applicants": 82,
+  "national": 34,
+  "qualified": 34
+ },
+ "162|085406|全日制|2026": {
+  "applicants": 68,
+  "national": 32,
+  "qualified": 32
+ },
+ "170|125500|全日制|2026": {
+  "applicants": 258,
+  "national": 112,
+  "qualified": 47
+ },
+ "010|080200|全日制|2025": {
+  "applicants": 93,
+  "national": 18,
+  "qualified": 18
+ },
+ "010|085500|全日制|2025": {
+  "applicants": 321,
+  "national": 150,
+  "qualified": 150
+ },
+ "020|080900|全日制|2025": {
+  "applicants": 339,
+  "national": 81,
+  "qualified": 81
+ },
+ "020|085401|全日制|2025": {
+  "applicants": 837,
+  "national": 299,
+  "qualified": 245
+ },
+ "020|085403|全日制|2025": {
+  "applicants": 521,
+  "national": 145,
+  "qualified": 145
+ },
+ "020|140100|全日制|2025": {
+  "applicants": 28,
+  "national": 2,
+  "qualified": 2
+ },
+ "021|080900|全日制|2025": {
+  "applicants": 11,
+  "national": 2,
+  "qualified": 2
+ },
+ "021|085400|全日制|2025": {
+  "applicants": 31,
+  "national": 10,
+  "qualified": 10
+ },
+ "022|085403|非全日制|2025": {
+  "applicants": 36,
+  "national": 1,
+  "qualified": 1
+ },
+ "030|081000|全日制|2025": {
+  "applicants": 191,
+  "national": 59,
+  "qualified": 59
+ },
+ "030|085402|全日制|2025": {
+  "applicants": 824,
+  "national": 395,
+  "qualified": 224
+ },
+ "040|080800|全日制|2025": {
+  "applicants": 64,
+  "national": 21,
+  "qualified": 18
+ },
+ "040|081100|全日制|2025": {
+  "applicants": 541,
+  "national": 283,
+  "qualified": 140
+ },
+ "040|083100|全日制|2025": {
+  "applicants": 31,
+  "national": 11,
+  "qualified": 11
+ },
+ "040|085406|全日制|2025": {
+  "applicants": 653,
+  "national": 357,
+  "qualified": 292
+ },
+ "040|085410|全日制|2025": {
+  "applicants": 19,
+  "national": 4,
+  "qualified": 4
+ },
+ "040|140500|全日制|2025": {
+  "applicants": 10,
+  "national": 0,
+  "qualified": 0
+ },
+ "050|081200|全日制|2025": {
+  "applicants": 671,
+  "national": 175,
+  "qualified": 124
+ },
+ "050|083500|全日制|2025": {
+  "applicants": 276,
+  "national": 58,
+  "qualified": 37
+ },
+ "050|085404|全日制|2025": {
+  "applicants": 1107,
+  "national": 448,
+  "qualified": 251
+ },
+ "050|085405|全日制|2025": {
+  "applicants": 439,
+  "national": 164,
+  "qualified": 91
+ },
+ "051|081200|全日制|2025": {
+  "applicants": 86,
+  "national": 22,
+  "qualified": 22
+ },
+ "052|085404|非全日制|2025": {
+  "applicants": 83,
+  "national": 5,
+  "qualified": 5
+ },
+ "060|080500|全日制|2025": {
+  "applicants": 71,
+  "national": 16,
+  "qualified": 16
+ },
+ "060|085601|全日制|2025": {
+  "applicants": 176,
+  "national": 65,
+  "qualified": 65
+ },
+ "060|085700|全日制|2025": {
+  "applicants": 6,
+  "national": 2,
+  "qualified": 2
+ },
+ "070|070100|全日制|2025": {
+  "applicants": 253,
+  "national": 64,
+  "qualified": 64
+ },
+ "070|070200|全日制|2025": {
+  "applicants": 26,
+  "national": 6,
+  "qualified": 6
+ },
+ "070|085800|全日制|2025": {
+  "applicants": 11,
+  "national": 3,
+  "qualified": 3
+ },
+ "080|020200|全日制|2025": {
+  "applicants": 31,
+  "national": 7,
+  "qualified": 7
+ },
+ "080|025100|全日制|2025": {
+  "applicants": 46,
+  "national": 10,
+  "qualified": 10
+ },
+ "080|025100|非全日制|2025": {
+  "applicants": 28,
+  "national": 8,
+  "qualified": 8
+ },
+ "080|025200|全日制|2025": {
+  "applicants": 71,
+  "national": 30,
+  "qualified": 20
+ },
+ "080|025400|全日制|2025": {
+  "applicants": 41,
+  "national": 19,
+  "qualified": 17
+ },
+ "080|027000|全日制|2025": {
+  "applicants": 22,
+  "national": 8,
+  "qualified": 8
+ },
+ "090|120100|全日制|2025": {
+  "applicants": 260,
+  "national": 46,
+  "qualified": 46
+ },
+ "090|120200|全日制|2025": {
+  "applicants": 52,
+  "national": 8,
+  "qualified": 8
+ },
+ "090|125603|全日制|2025": {
+  "applicants": 140,
+  "national": 93,
+  "qualified": 38
+ },
+ "090|125604|全日制|2025": {
+  "applicants": 157,
+  "national": 103,
+  "qualified": 42
+ },
+ "091|125100|非全日制|2025": {
+  "applicants": 207,
+  "national": 66,
+  "qualified": 66
+ },
+ "091|125601|非全日制|2025": {
+  "applicants": 281,
+  "national": 64,
+  "qualified": 64
+ },
+ "091|125604|非全日制|2025": {
+  "applicants": 72,
+  "national": 20,
+  "qualified": 20
+ },
+ "100|025300|全日制|2025": {
+  "applicants": 17,
+  "national": 5,
+  "qualified": 5
+ },
+ "100|120201|全日制|2025": {
+  "applicants": 80,
+  "national": 17,
+  "qualified": 17
+ },
+ "100|1202Z1|全日制|2025": {
+  "applicants": 9,
+  "national": 0,
+  "qualified": 0
+ },
+ "100|125300|全日制|2025": {
+  "applicants": 149,
+  "national": 67,
+  "qualified": 67
+ },
+ "100|125300|非全日制|2025": {
+  "applicants": 69,
+  "national": 7,
+  "qualified": 7
+ },
+ "100|125700|全日制|2025": {
+  "applicants": 25,
+  "national": 8,
+  "qualified": 8
+ },
+ "110|050200|全日制|2025": {
+  "applicants": 80,
+  "national": 42,
+  "qualified": 42
+ },
+ "110|055100|全日制|2025": {
+  "applicants": 3,
+  "national": 1,
+  "qualified": 1
+ },
+ "120|055200|全日制|2025": {
+  "applicants": 32,
+  "national": 8,
+  "qualified": 8
+ },
+ "120|0812Z2|全日制|2025": {
+  "applicants": 242,
+  "national": 53,
+  "qualified": 40
+ },
+ "120|135700|全日制|2025": {
+  "applicants": 80,
+  "national": 37,
+  "qualified": 30
+ },
+ "130|035102|全日制|2025": {
+  "applicants": 29,
+  "national": 4,
+  "qualified": 4
+ },
+ "130|045300|全日制|2025": {
+  "applicants": 25,
+  "national": 7,
+  "qualified": 7
+ },
+ "130|1201Z1|全日制|2025": {
+  "applicants": 3,
+  "national": 3,
+  "qualified": 3
+ },
+ "140|030500|全日制|2025": {
+  "applicants": 123,
+  "national": 39,
+  "qualified": 39
+ },
+ "150|083900|全日制|2025": {
+  "applicants": 174,
+  "national": 44,
+  "qualified": 38
+ },
+ "150|085412|全日制|2025": {
+  "applicants": 222,
+  "national": 69,
+  "qualified": 69
+ },
+ "150|145200|全日制|2025": {
+  "applicants": 4,
+  "national": 1,
+  "qualified": 1
+ },
+ "161|085404|全日制|2025": {
+  "applicants": 181,
+  "national": 60,
+  "qualified": 48
+ },
+ "162|085406|全日制|2025": {
+  "applicants": 87,
+  "national": 36,
+  "qualified": 36
+ },
+ "170|125500|全日制|2025": {
+  "applicants": 357,
+  "national": 131,
+  "qualified": 46
+ },
+ "010|080200|全日制|2024": {
+  "applicants": 174,
+  "national": 47,
+  "qualified": 47
+ },
+ "010|085500|全日制|2024": {
+  "applicants": 257,
+  "national": 68,
+  "qualified": 68
+ },
+ "020|080900|全日制|2024": {
+  "applicants": 617,
+  "national": 215,
+  "qualified": 114
+ },
+ "020|085401|全日制|2024": {
+  "applicants": 720,
+  "national": 317,
+  "qualified": 220
+ },
+ "020|085403|全日制|2024": {
+  "applicants": 583,
+  "national": 211,
+  "qualified": 156
+ },
+ "021|080900|全日制|2024": {
+  "applicants": 7,
+  "national": 3,
+  "qualified": 3
+ },
+ "021|085400|全日制|2024": {
+  "applicants": 33,
+  "national": 14,
+  "qualified": 14
+ },
+ "022|085403|非全日制|2024": {
+  "applicants": 37,
+  "national": 2,
+  "qualified": 2
+ },
+ "030|081000|全日制|2024": {
+  "applicants": 289,
+  "national": 108,
+  "qualified": 77
+ },
+ "030|085402|全日制|2024": {
+  "applicants": 923,
+  "national": 392,
+  "qualified": 220
+ },
+ "040|080400|全日制|2024": {
+  "applicants": 14,
+  "national": 6,
+  "qualified": 6
+ },
+ "040|080800|全日制|2024": {
+  "applicants": 71,
+  "national": 19,
+  "qualified": 15
+ },
+ "040|081100|全日制|2024": {
+  "applicants": 577,
+  "national": 238,
+  "qualified": 146
+ },
+ "040|083100|全日制|2024": {
+  "applicants": 35,
+  "national": 6,
+  "qualified": 6
+ },
+ "040|085406|全日制|2024": {
+  "applicants": 786,
+  "national": 398,
+  "qualified": 300
+ },
+ "041|083100|全日制|2024": {
+  "applicants": 4,
+  "national": 0,
+  "qualified": 0
+ },
+ "050|081200|全日制|2024": {
+  "applicants": 716,
+  "national": 177,
+  "qualified": 121
+ },
+ "050|083500|全日制|2024": {
+  "applicants": 257,
+  "national": 43,
+  "qualified": 32
+ },
+ "050|085404|全日制|2024": {
+  "applicants": 1048,
+  "national": 381,
+  "qualified": 256
+ },
+ "050|085405|全日制|2024": {
+  "applicants": 459,
+  "national": 124,
+  "qualified": 91
+ },
+ "051|081200|全日制|2024": {
+  "applicants": 96,
+  "national": 21,
+  "qualified": 21
+ },
+ "052|085404|非全日制|2024": {
+  "applicants": 88,
+  "national": 6,
+  "qualified": 6
+ },
+ "060|080500|全日制|2024": {
+  "applicants": 46,
+  "national": 13,
+  "qualified": 13
+ },
+ "060|085601|全日制|2024": {
+  "applicants": 85,
+  "national": 30,
+  "qualified": 30
+ },
+ "060|085700|全日制|2024": {
+  "applicants": 18,
+  "national": 5,
+  "qualified": 5
+ },
+ "070|070100|全日制|2024": {
+  "applicants": 385,
+  "national": 116,
+  "qualified": 76
+ },
+ "070|070200|全日制|2024": {
+  "applicants": 27,
+  "national": 10,
+  "qualified": 10
+ },
+ "070|071400|全日制|2024": {
+  "applicants": 12,
+  "national": 0,
+  "qualified": 0
+ },
+ "070|0802Z2|全日制|2024": {
+  "applicants": 0,
+  "national": 0,
+  "qualified": 0
+ },
+ "070|085800|全日制|2024": {
+  "applicants": 11,
+  "national": 4,
+  "qualified": 4
+ },
+ "080|020200|全日制|2024": {
+  "applicants": 32,
+  "national": 7,
+  "qualified": 7
+ },
+ "080|025100|全日制|2024": {
+  "applicants": 74,
+  "national": 25,
+  "qualified": 25
+ },
+ "080|025100|非全日制|2024": {
+  "applicants": 10,
+  "national": 0,
+  "qualified": 0
+ },
+ "080|025200|全日制|2024": {
+  "applicants": 53,
+  "national": 20,
+  "qualified": 19
+ },
+ "080|025400|全日制|2024": {
+  "applicants": 108,
+  "national": 47,
+  "qualified": 18
+ },
+ "080|027000|全日制|2024": {
+  "applicants": 27,
+  "national": 17,
+  "qualified": 17
+ },
+ "090|120100|全日制|2024": {
+  "applicants": 307,
+  "national": 62,
+  "qualified": 55
+ },
+ "090|120200|全日制|2024": {
+  "applicants": 88,
+  "national": 27,
+  "qualified": 27
+ },
+ "090|125603|全日制|2024": {
+  "applicants": 210,
+  "national": 118,
+  "qualified": 38
+ },
+ "090|125604|全日制|2024": {
+  "applicants": 364,
+  "national": 203,
+  "qualified": 39
+ },
+ "091|125100|非全日制|2024": {
+  "applicants": 262,
+  "national": 62,
+  "qualified": 62
+ },
+ "091|125601|非全日制|2024": {
+  "applicants": 261,
+  "national": 39,
+  "qualified": 39
+ },
+ "091|125604|非全日制|2024": {
+  "applicants": 67,
+  "national": 10,
+  "qualified": 10
+ },
+ "100|025300|全日制|2024": {
+  "applicants": 39,
+  "national": 12,
+  "qualified": 11
+ },
+ "100|120201|全日制|2024": {
+  "applicants": 105,
+  "national": 18,
+  "qualified": 18
+ },
+ "100|1202Z1|全日制|2024": {
+  "applicants": 5,
+  "national": 0,
+  "qualified": 0
+ },
+ "100|125300|全日制|2024": {
+  "applicants": 231,
+  "national": 105,
+  "qualified": 105
+ },
+ "100|125300|非全日制|2024": {
+  "applicants": 80,
+  "national": 10,
+  "qualified": 10
+ },
+ "100|125700|全日制|2024": {
+  "applicants": 48,
+  "national": 20,
+  "qualified": 11
+ },
+ "110|050200|全日制|2024": {
+  "applicants": 214,
+  "national": 81,
+  "qualified": 49
+ },
+ "120|055200|全日制|2024": {
+  "applicants": 40,
+  "national": 12,
+  "qualified": 12
+ },
+ "120|0812Z2|全日制|2024": {
+  "applicants": 329,
+  "national": 55,
+  "qualified": 40
+ },
+ "120|135700|全日制|2024": {
+  "applicants": 98,
+  "national": 18,
+  "qualified": 18
+ },
+ "130|035102|全日制|2024": {
+  "applicants": 78,
+  "national": 29,
+  "qualified": 15
+ },
+ "130|045300|全日制|2024": {
+  "applicants": 40,
+  "national": 8,
+  "qualified": 8
+ },
+ "130|1201Z1|全日制|2024": {
+  "applicants": 3,
+  "national": 0,
+  "qualified": 0
+ },
+ "140|030500|全日制|2024": {
+  "applicants": 160,
+  "national": 55,
+  "qualified": 55
+ },
+ "150|083900|全日制|2024": {
+  "applicants": 129,
+  "national": 36,
+  "qualified": 34
+ },
+ "150|085412|全日制|2024": {
+  "applicants": 230,
+  "national": 71,
+  "qualified": 71
+ },
+ "161|085404|全日制|2024": {
+  "applicants": 143,
+  "national": 44,
+  "qualified": 44
+ },
+ "162|085406|全日制|2024": {
+  "applicants": 98,
+  "national": 45,
+  "qualified": 45
+ },
+ "170|125500|全日制|2024": {
+  "applicants": 239,
+  "national": 73,
+  "qualified": 43
+ }
+}

@@ -1,0 +1,269 @@
+[
+ {
+  "year": 2026,
+  "school": "上海交通大学",
+  "mode": "全日制",
+  "dept": "020",
+  "code": "080200",
+  "scope": "拟录取公示",
+  "url": "https://me.sjtu.edu.cn/YanJS/upload/2026tkssfsjggs.pdf",
+  "admitted": 15,
+  "interviewed": null,
+  "bands": [
+   {
+    "start": 400,
+    "selected": 1
+   },
+   {
+    "start": 390,
+    "selected": 3
+   },
+   {
+    "start": 380,
+    "selected": 1
+   },
+   {
+    "start": 370,
+    "selected": 2
+   },
+   {
+    "start": 360,
+    "selected": 1
+   },
+   {
+    "start": 350,
+    "selected": 3
+   },
+   {
+    "start": 340,
+    "selected": 1
+   },
+   {
+    "start": 330,
+    "selected": 2
+   },
+   {
+    "start": 310,
+    "selected": 1
+   }
+  ],
+  "scores": {
+   "count": 15,
+   "min": 318,
+   "max": 408,
+   "q1": 346.0,
+   "median": 364.0,
+   "q3": 388.0,
+   "mean": 365.1
+  }
+ },
+ {
+  "year": 2026,
+  "school": "上海交通大学",
+  "mode": "全日制",
+  "dept": "020",
+  "code": "080700",
+  "scope": "拟录取公示",
+  "url": "https://me.sjtu.edu.cn/YanJS/upload/2026tkssfsjggs.pdf",
+  "admitted": 15,
+  "interviewed": null,
+  "bands": [
+   {
+    "start": 420,
+    "selected": 1
+   },
+   {
+    "start": 410,
+    "selected": 1
+   },
+   {
+    "start": 400,
+    "selected": 2
+   },
+   {
+    "start": 380,
+    "selected": 3
+   },
+   {
+    "start": 370,
+    "selected": 2
+   },
+   {
+    "start": 360,
+    "selected": 2
+   },
+   {
+    "start": 350,
+    "selected": 3
+   },
+   {
+    "start": 340,
+    "selected": 1
+   }
+  ],
+  "scores": {
+   "count": 15,
+   "min": 349,
+   "max": 428,
+   "q1": 360.0,
+   "median": 374.0,
+   "q3": 393.5,
+   "mean": 379.6
+  }
+ },
+ {
+  "year": 2026,
+  "school": "上海交通大学",
+  "mode": "全日制",
+  "dept": "020",
+  "code": "085500",
+  "scope": "拟录取公示",
+  "url": "https://me.sjtu.edu.cn/YanJS/upload/2026tkssfsjggs.pdf",
+  "admitted": 89,
+  "interviewed": null,
+  "bands": [
+   {
+    "start": 430,
+    "selected": 1
+   },
+   {
+    "start": 420,
+    "selected": 1
+   },
+   {
+    "start": 410,
+    "selected": 8
+   },
+   {
+    "start": 400,
+    "selected": 13
+   },
+   {
+    "start": 390,
+    "selected": 14
+   },
+   {
+    "start": 380,
+    "selected": 30
+   },
+   {
+    "start": 370,
+    "selected": 12
+   },
+   {
+    "start": 360,
+    "selected": 10
+   }
+  ],
+  "scores": {
+   "count": 89,
+   "min": 362,
+   "max": 438,
+   "q1": 380.0,
+   "median": 386.0,
+   "q3": 400.0,
+   "mean": 389.0
+  }
+ },
+ {
+  "year": 2026,
+  "school": "上海交通大学",
+  "mode": "全日制",
+  "dept": "020",
+  "code": "085800",
+  "scope": "拟录取公示",
+  "url": "https://me.sjtu.edu.cn/YanJS/upload/2026tkssfsjggs.pdf",
+  "admitted": 91,
+  "interviewed": null,
+  "bands": [
+   {
+    "start": 430,
+    "selected": 2
+   },
+   {
+    "start": 420,
+    "selected": 3
+   },
+   {
+    "start": 410,
+    "selected": 6
+   },
+   {
+    "start": 400,
+    "selected": 12
+   },
+   {
+    "start": 390,
+    "selected": 26
+   },
+   {
+    "start": 380,
+    "selected": 19
+   },
+   {
+    "start": 370,
+    "selected": 10
+   },
+   {
+    "start": 360,
+    "selected": 13
+   }
+  ],
+  "scores": {
+   "count": 91,
+   "min": 362,
+   "max": 437,
+   "q1": 379.5,
+   "median": 390.0,
+   "q3": 399.5,
+   "mean": 390.1
+  }
+ },
+ {
+  "year": 2026,
+  "school": "上海交通大学",
+  "mode": "全日制",
+  "dept": "531",
+  "code": "085400",
+  "scope": "拟录取公示",
+  "url": "https://soai.sjtu.edu.cn/cn/show/456",
+  "admitted": 17,
+  "interviewed": 24,
+  "bands": [
+   {
+    "start": 400,
+    "selected": 3,
+    "total": 3
+   },
+   {
+    "start": 390,
+    "selected": 4,
+    "total": 4
+   },
+   {
+    "start": 380,
+    "selected": 5,
+    "total": 5
+   },
+   {
+    "start": 370,
+    "selected": 4,
+    "total": 4
+   },
+   {
+    "start": 360,
+    "selected": 1,
+    "total": 8
+   }
+  ],
+  "scores": {
+   "count": 17,
+   "min": 368,
+   "max": 406,
+   "q1": 376.0,
+   "median": 388.0,
+   "q3": 399.0,
+   "mean": 387.5
+  }
+ }
+]

@@ -14,57 +14,28 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import ui.feice.mochi.basic.*
+import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.effect.content.*
 import ui.feice.mochi.list.*
 import ui.feice.mochi.theme.MochiTheme
 
 private const val Missing = "待收录"
 
-@Composable
-private fun PublishedAdmission(p: Program, entry: Admission, stats: PublishedStats, lib: Library) {
-    val colors = MochiTheme.colorScheme
-    val styles = MochiTheme.textStyles
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        MochiListCard {
-            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                ChartTitle("${entry.year} 年录取初试成绩", "analytics-outline")
-                if (stats.mean != null) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        listOf("最低分" to stats.low, "平均分" to stats.mean, "最高分" to stats.high).forEach { (label, score) ->
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(label, style = styles.footnote, color = colors.onSurfaceVariant)
-                                MochiCounterText(requireNotNull(score).toLong(), color = colors.primary, style = styles.headlineSmall)
-                            }
-                        }
-                    }
-                    Text("成绩含士兵计划，平均分四舍五入。最低分可能低于普通计划复试线。", style = styles.footnote, color = colors.onSurfaceVariant)
-                } else Text("该年未公布录取分数", style = styles.subhead)
-            }
-        }
-        MochiListCard {
-            Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                ChartTitle("录取构成  ·  共 ${entry.admitted} 人", "bar-chart-outline")
-                val total = requireNotNull(entry.admitted)
-                Bar("一志愿", stats.firstChoice, total, colors.primary) { lib.open(entry.url) }
-                Bar("推免", requireNotNull(entry.recommended), total, colors.tertiary) { lib.open(entry.url) }
-                Bar("调剂", stats.transfers, total, colors.secondary) { lib.open(entry.url) }
-            }
-        }
-        MochiListSection(footer = "一志愿报录比按一志愿报考人数与一志愿录取人数计算。录取总数含推免、调剂及士兵计划。") {
-            MochiListRow("一志愿报考", value = "${entry.applicants} 人")
-            MochiListRow("一志愿报录比", value = entry.ratio ?: "无可用比例")
-            MochiListRow("${entry.year} 年报考与录取统计", subtitle = "${stats.college}  ${p.mode}",
-                chevron = true, onClick = { lib.open(entry.url) })
-        }
-    }
-}
-
 fun LazyListScope.analysis(p: Program, lib: Library, year: Int, selectYear: (Int) -> Unit,
-                           scope: String, selectScope: (String) -> Unit) {
+                           scope: String, selectScope: (String) -> Unit, metric: Int, selectMetric: (Int) -> Unit) {
     val years = (p.admissions.map { it.year } + p.lines.map { it.year } + (p.year - 1)).distinct().sortedDescending()
     val records = p.admissions.filter { it.year == year }
     val entry = records.find { it.scope == scope } ?: records.firstOrNull()
     val school = p.lines.find { it.year == year }
+    if (p.admissions.any { it.hasStats }) {
+        item("analysisMetric") {
+            MochiSegmentedControl(metric, selectMetric, persistentListOf("录取画像", "竞争分析", "历年趋势"), Modifier.fillMaxWidth())
+        }
+        if (metric == 2) {
+            item("history") { AnnualTrends(p, lib) }
+            return
+        }
+    }
     item("years") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -77,9 +48,27 @@ fun LazyListScope.analysis(p: Program, lib: Library, year: Int, selectYear: (Int
             }
         }
     }
-    if (entry?.published != null) {
-        item("published") { PublishedAdmission(p, entry, entry.published, lib) }
-        if (school != null) item("threshold") { Threshold(year, school, entry, lib) }
+    if (entry == null && p.admissions.any { it.hasStats }) {
+        if (school != null) item("line") { Threshold(year, school, null, lib) }
+        item("unavailable") {
+            MochiListSection(header = "$year 年录取统计") {
+                MochiListRow("该年度暂无可匹配的报录数据", subtitle = "可切换到其他年份或查看历年趋势。")
+            }
+        }
+        return
+    }
+    if (entry != null && entry.hasStats) {
+        item("report") {
+            if (metric == 1) Competition(entry) else Portrait(p, entry, school, lib)
+        }
+        item("origin") {
+            MochiListSection(header = "数据来源") {
+                MochiListRow("$year 年" + if (entry.provisional) "复试结果公示" else "报考与录取统计",
+                    subtitle = "${entry.survey?.college ?: p.college}  ${p.mode}",
+                    chevron = true, onClick = { lib.open(entry.url) })
+                if (school != null && school.url != entry.url) MochiListRow("$year 年${school.title}", chevron = true, onClick = { lib.open(school.url) })
+            }
+        }
         return
     }
     item("threshold") {
@@ -103,8 +92,8 @@ fun LazyListScope.analysis(p: Program, lib: Library, year: Int, selectYear: (Int
                 subtitle = "最低分、中位数、中间 50% 区间、最高分",
                 value = scores?.let { "样本 ${it.count} 人" } ?: Missing) {
                 MochiListRow("最低分", value = scores?.min?.toString() ?: Missing)
-                MochiListRow("中位数", value = scores?.median?.toString() ?: Missing)
-                MochiListRow("中间 50% 区间", value = scores?.let { "${it.q1} – ${it.q3}" } ?: Missing)
+                MochiListRow("中位数", value = scores?.median?.pretty() ?: Missing)
+                MochiListRow("中间 50% 区间", value = scores?.let { "${it.q1.pretty()} – ${it.q3.pretty()}" } ?: Missing)
                 MochiListRow("最高分", value = scores?.max?.toString() ?: Missing)
             }
         }
@@ -127,7 +116,7 @@ fun LazyListScope.analysis(p: Program, lib: Library, year: Int, selectYear: (Int
     item("analysisSource") {
         MochiListSection(header = "数据来源") {
             if (entry != null) MochiListRow("$year 年${entry.scope}原文", chevron = true, onClick = { lib.open(entry.url) })
-            if (school != null) MochiListRow("$year 年复试${school.label}", chevron = true, onClick = { lib.open(school.url) })
+            if (school != null) MochiListRow("$year 年${school.title}", chevron = true, onClick = { lib.open(school.url) })
             MochiListRow("${p.year} 年招生专业目录", chevron = true, onClick = { lib.open(p.catalogUrl) })
         }
     }

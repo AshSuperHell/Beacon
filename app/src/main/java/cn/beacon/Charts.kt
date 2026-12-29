@@ -29,28 +29,6 @@ val Seafoam = Color(0xFF60E4CE)
 val Mist = Color(0xFFBDD4F7)
 
 @Composable
-fun ResultSummary(results: List<Program>) {
-    val styles = MochiTheme.textStyles
-    val academic = results.count { it.degree == "学硕" }
-    val professional = results.size - academic
-    val departments = results.distinctBy { it.school to it.dept }.size
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Ocean).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("覆盖 ${departments} 个院系", color = Color.White,
-            style = styles.titleMedium.copy(fontWeight = FontWeight.Bold))
-        Row(Modifier.fillMaxWidth().height(9.dp).clip(CircleShape),
-            horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            if (academic > 0) Spacer(Modifier.weight(academic.toFloat()).fillMaxHeight().background(Seafoam))
-            if (professional > 0) Spacer(Modifier.weight(professional.toFloat()).fillMaxHeight().background(Mist))
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("学硕   $academic", color = Seafoam, style = styles.subhead)
-            Text("专硕   $professional", color = Mist, style = styles.subhead)
-        }
-    }
-}
-
-@Composable
 fun Overview(p: Program, total: Int, source: () -> Unit) {
     val styles = MochiTheme.textStyles
     val share = if (total == 0) 0f else p.plan.toFloat() / total
@@ -173,8 +151,8 @@ fun Trend(p: Program, source: (String) -> Unit) {
             Row(Modifier.fillMaxWidth().clickable { source(line.url) }.heightIn(min = 44.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text("单科线   ${line.papers}", Modifier.weight(1f), colors.onSurfaceVariant, styles.footnote)
-                Text("原文", color = ink, style = styles.footnote)
-                MochiIonicon("open-outline", Modifier.padding(start = 5.dp), tint = ink, size = 15.dp)
+                Text("查看数据", color = ink, style = styles.footnote)
+                MochiIonicon("chevron-forward-outline", Modifier.padding(start = 5.dp), tint = ink, size = 15.dp)
             }
         }
     }

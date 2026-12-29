@@ -3,39 +3,32 @@ package cn.beacon
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
-import org.jsoup.nodes.Document
 
 const val HDU = "杭州电子科技大学"
 const val NJUPT = "南京邮电大学"
 val aliases = mapOf(HDU to "杭电", NJUPT to "南邮", "上海交通大学" to "上海交大")
 
-enum class CutoffSource(val school: String, val url: String, val asset: String) {
+//只把随包数据合并进库，不做固定院校联网抓取
+enum class RegionalSeed(val school: String, val url: String, val asset: String) {
     Hangzhou(HDU, "https://grs.hdu.edu.cn/2026/0324/c13270a290580/page.htm", "hdu.json"),
     Nanjing(NJUPT, "https://yzb.njupt.edu.cn/2026/0319/c7797a298050/page.htm", "njupt.json");
-
-    fun refresh(db: Catalog, doc: Document): String {
-        val rows = doc.select(".wp_articlecontent tr").map { row ->
-            row.select("td").map { cell -> cell.text().filterNot { it.isWhitespace() } }
-        }.filter { it.size >= 5 }
-        return merge(db, rows)
-    }
 
     fun seed(db: Catalog, context: Context) {
         val data = JSONArray(context.assets.open(asset).bufferedReader().use { it.readText() })
         merge(db, List(data.length()) { i ->
             val row = data.getJSONArray(i)
             List(row.length()) { row.getString(it) }
-        })
+        }, Origin.BUNDLED)
     }
 
     private data class Key(val department: String, val code: String, val mode: String)
 
-    // The Nanjing table uses names instead of department IDs. Only map known renames.
+    //南邮表用院系名代替代码，只映射已知改名
     private fun department(name: String) = name.removePrefix("柔性电子全国重点实验室/")
         .replace("南邮欧洲塞浦路斯学院", "南京邮电大学欧洲塞浦路斯学院")
         .replace("“卓越研究生”", "").replace("“卓越工程师”", "")
 
-    private fun merge(db: Catalog, rows: List<List<String>>): String {
+    private fun merge(db: Catalog, rows: List<List<String>>, origin: Origin): String {
         val hdu = this == Hangzhou
         require(rows.first().containsAll(listOf("专业代码", "学习方式", "总分")))
         val count = if (hdu) 8 else 5
@@ -46,7 +39,7 @@ enum class CutoffSource(val school: String, val url: String, val asset: String) 
             else require(row.size == count)
             val cells = row.takeLast(count)
             require(dept.isNotBlank() && cells[0].matches(Regex("[0-9A-Z]{6}")))
-            // Two distinct direction thresholds exist here. Neither applies to the whole program.
+            //此处有两个方向线，均不代表整个专业
             if (!hdu && dept.contains("中国科学院大学南京学院") && cells[0] == "085400") continue
             val total = cells[4].toInt()
             require(total in 100..500)
@@ -81,7 +74,7 @@ enum class CutoffSource(val school: String, val url: String, val asset: String) 
             changed += Entry(entry.id, json.toString())
         }
         require(matched >= 50)
-        if (changed.isNotEmpty()) db.entries().put(changed)
+        db.store(changed, origin)
         return "核对 $matched 个项目，更新 ${changed.size} 条专业复试线"
     }
 }
@@ -91,7 +84,7 @@ fun Catalog.seedRegional(context: Context) {
     runInTransaction {
         if (updates().get(version) == null) {
             load(context.assets.open("east.json"), seed = true)
-            CutoffSource.entries.forEach { it.seed(this, context) }
+            RegionalSeed.entries.forEach { it.seed(this, context) }
             updates().put(UpdateRecord(version))
         }
     }

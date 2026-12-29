@@ -2,6 +2,7 @@ package cn.beacon
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -14,6 +15,7 @@ import ui.feice.mochi.icons.MochiIonicon
 import ui.feice.mochi.list.*
 import ui.feice.mochi.navigation.*
 import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.theme.MochiDefaults
 
 @Composable
 fun Compare(lib: Library, show: (Program) -> Unit, browse: () -> Unit) {
@@ -44,7 +46,7 @@ fun Compare(lib: Library, show: (Program) -> Unit, browse: () -> Unit) {
                             val years = chosen.flatMap { p -> p.admissions.map { it.year } + (p.year - 1) }.distinct().sortedDescending()
                             val active = if (year in years) year else years.first()
                             val entries = chosen.associate { p ->
-                                p.id to p.admissions.find { it.year == active && (it.scope == "普通计划" || it.published != null) }
+                                p.id to p.admissions.find { it.year == active && (it.scope == "普通计划" || it.hasStats || it.scores != null) }
                             }
                             Row(Modifier.horizontalScroll(rememberScrollState())) {
                                 years.forEach { y -> MochiChip("$y 年", active == y, { year = y }) }
@@ -54,18 +56,30 @@ fun Compare(lib: Library, show: (Program) -> Unit, browse: () -> Unit) {
                                     entries[p.id]?.groups?.takeIf { it.isNotEmpty() }?.joinToString(" / ") { it.cutoff.toString() }
                                         ?: p.lines.find { it.year == active && it.label == "专业线" }?.total?.toString() ?: "待收录"
                                 }, show)
-                                if (entries.values.any { it?.published != null }) {
-                                    ComparisonRow("最低分", chosen, { entries[it.id]?.published?.low?.toString() ?: entries[it.id]?.scores?.min?.toString() ?: "待收录" }, show)
-                                    ComparisonRow("平均分", chosen, { entries[it.id]?.published?.mean?.toString() ?: "待收录" }, show)
-                                    ComparisonRow("最高分", chosen, { entries[it.id]?.published?.high?.toString() ?: entries[it.id]?.scores?.max?.toString() ?: "待收录" }, show)
+                                if (entries.values.any { it?.low != null }) {
+                                    ComparisonRow("最低分", chosen, { entries[it.id]?.low?.toString() ?: "待收录" }, show)
+                                    ComparisonRow("平均分", chosen, { entries[it.id]?.average?.pretty() ?: "待收录" }, show)
+                                    ComparisonRow("最高分", chosen, { entries[it.id]?.high?.toString() ?: "待收录" }, show)
                                 }
-                                ComparisonRow("中位数", chosen, { entries[it.id]?.scores?.median?.toString() ?: "待收录" }, show)
-                                ComparisonRow("实录", chosen, { entries[it.id]?.admitted?.toString() ?: "待收录" }, show)
+                                if (entries.values.any { it?.scores != null }) {
+                                    ComparisonRow("中位数", chosen, { entries[it.id]?.scores?.median?.pretty() ?: "—" }, show)
+                                    ComparisonRow("中间50%", chosen, { p -> entries[p.id]?.scores?.let { "${it.q1.pretty()} – ${it.q3.pretty()}" } ?: "—" }, show)
+                                }
+                                ComparisonRow("报考", chosen, { entries[it.id]?.applicants?.toString() ?: "—" }, show)
+                                ComparisonRow("上线率", chosen, { entries[it.id]?.passRate ?: "—" }, show)
+                                ComparisonRow("录取", chosen, { p -> entries[p.id]?.let { a ->
+                                    a.admitted?.let { if (a.provisional) "拟录取 $it" else "$it" }
+                                } ?: "待收录" }, show)
+                                ComparisonRow("推免", chosen, { entries[it.id]?.recommended?.toString() ?: "—" }, show)
+                                ComparisonRow("推免占比", chosen, { entries[it.id]?.recommendRate ?: "—" }, show)
                                 ComparisonRow("报录比", chosen, { entries[it.id]?.ratio ?: "待收录" }, show)
-                                ComparisonRow("复试录取率", chosen, { entries[it.id]?.conversion ?: "待收录" }, show)
-                                ComparisonRow("复试合格线", chosen, { entries[it.id]?.pass?.toString() ?: "待收录" }, show)
+                                if (entries.values.any { it?.conversion != null }) {
+                                    ComparisonRow("复试人数", chosen, { entries[it.id]?.interviewed?.toString() ?: "—" }, show)
+                                    ComparisonRow("复试录取率", chosen, { entries[it.id]?.conversion ?: "—" }, show)
+                                }
+                                if (entries.values.any { it?.pass != null }) ComparisonRow("复试合格线", chosen, { entries[it.id]?.pass?.toString() ?: "待收录" }, show)
                             }
-                            Text("杭电实录含推免、调剂和士兵计划，成绩含士兵计划，报录比按一志愿计算。上海交大取普通计划。", style = MochiTheme.textStyles.footnote)
+                            Text("杭电按一志愿计算报录比和上线率，录取分数含士兵计划。南邮按达国家线人数计算上线率。上交拟录取数据来自学院复试公示。", style = MochiTheme.textStyles.footnote)
                         } else {
                             val years = chosen.flatMap { it.lines }.map { it.year }.distinct().sortedDescending()
                             if (years.isEmpty()) Text("暂无复试线数据")
@@ -133,52 +147,150 @@ private fun ComparisonRow(label: String, chosen: List<Program>, value: (Program)
     Spacer(Modifier.fillMaxWidth().height(1.dp).background(MochiTheme.colorScheme.outlineVariant.copy(alpha = .45f)))
 }
 
-private data class Document(val year: Int, val school: String, val title: String, val url: String)
+private data class Document(val school: String, val date: String, val title: String, val category: String, val url: String)
+
+private fun Document.belongsTo(group: String) = group.isEmpty() || category == group ||
+    (group == "复试分数线" && category == "报录统计" && school == NJUPT)
+
+private val categories = linkedMapOf(
+    "招生目录" to "book-outline", "招生计划" to "calendar-outline",
+    "复试分数线" to "analytics-outline", "报录统计" to "stats-chart-outline",
+    "复试与录取" to "reader-outline", "院校公告" to "notifications-outline",
+    "网页资料" to "document-text-outline"
+)
 
 @Composable
-fun Documents(lib: Library, pick: () -> Unit) {
-    val documents = remember(lib.programs) {
+fun Documents(lib: Library, wide: Boolean, back: Boolean = false, manage: () -> Unit) {
+    val catalog = remember(lib.programs) {
         lib.programs.flatMap { p ->
-            listOf(Document(p.year, p.school, "硕士招生专业目录", p.catalogUrl),
-                Document(p.year, p.school, p.planLabel, p.planUrl)) +
-                p.lines.map { Document(it.year, p.school, "复试${it.label}", it.url) } +
-                p.admissions.map { Document(it.year, p.school, if (it.published != null) "硕士报考与录取统计" else p.college + "复试与录取", it.url) }
-        }.distinctBy { it.url }.sortedByDescending { it.year }
+            listOf(Document(p.school, "${p.year}", "硕士招生专业目录", "招生目录", p.catalogUrl),
+                Document(p.school, "${p.year}", p.planLabel, "招生计划", p.planUrl)) +
+                p.admissions.map {
+                    if (it.published != null || it.survey != null)
+                        Document(p.school, "${it.year}", if (p.school == NJUPT) "复试分数线与报录统计" else "硕士报考与录取统计", "报录统计", it.url)
+                    else Document(p.school, "${it.year}", p.college + if (it.provisional) "复试结果公示" else "复试细则", "复试与录取", it.url)
+                } + p.lines.map { Document(p.school, "${it.year}", it.title, "复试分数线", it.url) }
+        }.distinctBy { it.url }
+    }
+    val saved = remember(lib.documents) {
+        lib.documents.map { doc ->
+            val category = when (doc.category) {
+                "公告" -> "院校公告"
+                in categories.keys -> doc.category
+                else -> "网页资料"
+            }
+            Document(doc.school.ifBlank { "未标注学校" }, doc.date, doc.title, category, doc.url)
+        }
     }
     var query by rememberSaveable { mutableStateOf("") }
-    val filtered = documents.filter { "${it.year} ${it.school} ${aliases[it.school].orEmpty()} ${it.title}".contains(query.trim(), true) }
-    val saved = remember(lib.records, lib.schools) {
-        lib.schools.flatMap { school ->
-            lib.records[school.url]?.savedNotices().orEmpty().map { school.name to it }
-        }
-    }.filter { (name, doc) -> "$name ${doc.title} ${doc.date}".contains(query.trim(), true) }
-    MochiLazyCompactTitleScaffold("资料库", searchBar = {
-        MochiSearchBar(query, { query = it }, placeholder = "学校、年份或公告类型")
-    }) {
-        if (query.isBlank()) {
-            item("manual") { UpdatePanel(lib) }
-            CutoffSource.entries.forEach { source ->
-                item(source.url) { UpdatePanel(lib, cutoff = source) }
+    var school by rememberSaveable { mutableStateOf("") }
+    var category by rememberSaveable { mutableStateOf("") }
+    val list = rememberLazyListState()
+    var categoryOpen by rememberSaveable { mutableStateOf(false) }
+    val documents = remember(catalog, saved, school, query) {
+        val words = query.trim().split(Regex("\\s+")).filter(String::isNotEmpty)
+        (catalog + saved).distinctBy { it.url }.filter { d ->
+            val searchable = "${d.date} ${d.school} ${aliases[d.school].orEmpty()} ${d.title} ${d.category}"
+            (school.isEmpty() || d.school == school) && words.all { searchable.contains(it, true) }
+        }.sortedByDescending { it.date }
+    }
+    val results = documents.filter { it.belongsTo(category) }
+    val colors = MochiTheme.colorScheme
+    LaunchedEffect(query, school, category) { list.scrollToItem(0) }
+    @Composable fun CategoryList(onPick: () -> Unit = {}) {
+        MochiListSection {
+            (listOf("") + categories.keys).forEach { name ->
+                val count = documents.count { it.belongsTo(name) }
+                MochiListRow(name.ifEmpty { "全部资料" }, value = count.toString(),
+                    leading = { MochiIonicon(categories[name] ?: "folder-open-outline", tint = colors.primary, size = 21.dp) },
+                    checked = category == name, onClick = { category = name; onPick() })
             }
         }
-        item {
-            MochiListSection(header = "本机数据", footer = "在院校详情页可单独更新该校的研招网公告索引。") {
-                MochiListRow("招生项目", value = "${lib.programs.size} 个",
-                    subtitle = "${lib.programs.map { it.school }.distinct().size} 所学校，${documents.size} 份资料")
-                MochiListRow("从本机文件导入", onClick = pick, enabled = !lib.busy, loading = lib.importing,
-                    trailing = { MochiIonicon("download-outline", tint = MochiTheme.colorScheme.primary) })
+    }
+    Box(Modifier.fillMaxSize()) {
+    Row(Modifier.fillMaxSize().background(MochiDefaults.groupedBackground())) {
+        if (wide) {
+            MochiLazyCompactTitleScaffold("资料库", modifier = Modifier.fillMaxWidth(.32f), contentSpacing = 16.dp,
+                navigationIcon = if (back) ({ MochiBackButton() }) else null) {
+                item { CategoryList() }
+                item {
+                    MochiListCard {
+                        MochiListRow("数据管理", subtitle = "本地导入与资料概况", chevron = true, onClick = manage)
+                    }
+                }
+            }
+            Spacer(Modifier.fillMaxHeight().width(1.dp).background(colors.outlineVariant.copy(alpha = .45f)))
+        }
+        MochiLazyCompactTitleScaffold(
+            title = if (wide) category.ifEmpty { "全部资料" } else "资料库",
+            modifier = Modifier.fillMaxWidth(), listState = list, contentSpacing = 12.dp,
+            actions = { if (!wide) MochiBarButton("管理", manage, navId = "manageData") },
+            navigationIcon = if (!wide && back) ({ MochiBackButton() })
+                else if (!wide) ({ MochiBarButton("分类", { categoryOpen = true }, navId = "docCategory") }) else null,
+            searchBar = { MochiSearchBar(query, { query = it }, placeholder = "资料名称、学校或年份") }
+        ) {
+            item {
+                val schools = remember(catalog, saved) {
+                    schoolOptions((catalog + saved).map { it.school }.distinct().sorted(), all = true)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SearchPicker(school.ifBlank { "全部学校" }, schools, school,
+                        Modifier.widthIn(max = 230.dp).weight(1f, fill = false)) { school = it }
+                    Spacer(Modifier.weight(1f))
+                    Text("${results.size} 份资料", style = MochiTheme.textStyles.footnote, color = colors.onSurfaceVariant)
+                }
+            }
+            if (!wide && category.isNotEmpty()) item {
+                MochiChip("$category  ×", true, { category = "" })
+            }
+            if (results.isEmpty()) item {
+                MochiEmptyState(if (category == "院校公告" && saved.isEmpty()) "尚未保存院校公告" else "未找到资料",
+                    message = "可在院校详情或 Beacon 中联网获取原文并保存到资料库。",
+                    action = { MochiButton({ query = ""; category = ""; school = "" }) { Text("全部资料") } })
+            }
+            results.groupBy { it.date.take(4) }.forEach { (year, docs) ->
+                mochiListSection("year:$year", if (year.isBlank()) "已保存网页" else "$year 年  ·  ${docs.size} 份") {
+                    rows(docs, key = { it.category + it.url }) { doc ->
+                        val date = if (doc.date.length > 4) "  ·  ${doc.date}" else ""
+                        MochiListRow(doc.title, subtitle = doc.school + date, onClick = { lib.open(doc.url, doc.title) },
+                            leading = { MochiIonicon(categories.getValue(doc.category), tint = colors.primary, size = 21.dp) },
+                            trailing = { MochiIonicon("chevron-forward-outline", tint = colors.onSurfaceVariant, size = 17.dp) })
+                    }
+                }
             }
         }
-        if (saved.isNotEmpty()) mochiListSection("notices", "已保存的公告索引") {
-            rows(saved) { (name, notice) ->
-                MochiListRow(name, value = notice.date, subtitle = notice.title, chevron = true, onClick = { lib.open(notice.url) })
+    }
+    SidePanelOverlay(open = categoryOpen, onClose = { categoryOpen = false }) { panelModifier ->
+        SidePanelFrame(
+            title = "分类",
+            onClose = { categoryOpen = false },
+            closeNavId = "docCategoryClose",
+            modifier = panelModifier,
+        ) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+            ) {
+                CategoryList { categoryOpen = false }
             }
         }
-        if (filtered.isEmpty() && saved.isEmpty()) item { MochiEmptyState("未找到资料") }
-        if (filtered.isNotEmpty()) mochiListSection("documents", "官方公告") {
-            rows(filtered, key = { it.url }) { doc ->
-                MochiListRow("${doc.year} 年${doc.title}", subtitle = "${doc.school}   ${android.net.Uri.parse(doc.url).host}",
-                    onClick = { lib.open(doc.url) }, trailing = { MochiIonicon("open-outline", size = 18.dp) })
+    }
+    }
+}
+
+@Composable
+fun DataManagement(lib: Library, pick: () -> Unit, openBeacon: () -> Unit) {
+    Box(Modifier.fillMaxSize().background(MochiDefaults.groupedBackground()), contentAlignment = Alignment.TopCenter) {
+        MochiLazyCompactTitleScaffold("数据管理", modifier = Modifier.widthIn(max = 700.dp).fillMaxWidth(),
+            navigationIcon = { MochiBackButton() }, contentSpacing = 16.dp) {
+            item {
+                MochiListSection(header = "本机数据", footer = "院校与专业列表来自数据库实际收录项目；原文资料由内置包、文件导入和 Beacon 联网抓取保存。") {
+                    MochiListRow("招生项目", value = "${lib.programs.size} 项", subtitle = "${lib.programs.distinctBy { it.school }.size} 所院校")
+                    MochiListRow("已保存资料", value = "${lib.documents.size} 份", subtitle = "资料库中的网页原文")
+                    MochiListRow("从本机文件导入", subtitle = "导入 Beacon JSON 数据包", onClick = pick,
+                        enabled = !lib.busy, loading = lib.importing, chevron = true)
+                    MochiListRow("让 Beacon 联网获取", subtitle = "抓取网页原文，写库前需在对话内审批", chevron = true, onClick = openBeacon)
+                }
             }
         }
     }
