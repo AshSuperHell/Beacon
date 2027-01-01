@@ -99,8 +99,6 @@ private fun stagedKind(name: String): String {
     return if (ext.length in 1..5 && ext.all { it.isLetterOrDigit() }) ext else "TEXT"
 }
 
-data class ReaderRequest(val url: String, val title: String = "")
-
 data class ApprovalDecision(val approved: Boolean, val payload: Map<String, Any?>, val hint: String)
 
 data class PendingApproval(
@@ -119,12 +117,11 @@ data class PendingApproval(
 )
 
 class Library(private val context: Context, val toast: MochiToastState) {
+    val appContext: Context get() = context
     private val prefs = context.getSharedPreferences("choices", Context.MODE_PRIVATE)
     var saved by mutableStateOf(prefs.getStringSet("saved", emptySet()).orEmpty())
-    var compared by mutableStateOf(prefs.getStringSet("compare", emptySet()).orEmpty())
     var programs by mutableStateOf(emptyList<Program>())
     var schools by mutableStateOf(emptyList<School>())
-    var documents by mutableStateOf(emptyList<SavedDocument>())
     var followed by mutableStateOf(prefs.getStringSet("schools", emptySet()).orEmpty())
     fun follow(name: String) {
         followed = if (name in followed) followed - name else followed + name
@@ -141,31 +138,19 @@ class Library(private val context: Context, val toast: MochiToastState) {
     var error by mutableStateOf(false)
     val db = Catalog.open(context)
     val busy get() = loading || importing
-    fun toggle(p: Program, favorite: Boolean) {
-        val label = if (favorite) "收藏" else "对比"
-        val on = p.id !in (if (favorite) saved else compared)
-        val rejected = if (favorite) {
-            setSaved(p.id, on)
-            null
-        } else setCompared(p.id, on)
-        if (rejected != null) {
-            toast.show(rejected)
-            return
-        }
-        toast.show(if (on) "已加入$label" else "已从${label}移除")
+    fun toggleFavorite(p: Program) {
+        val on = p.id !in saved
+        setSaved(p.id, on)
+        toast.show(if (on) "已加入收藏" else "已取消收藏")
     }
     fun setSaved(id: String, on: Boolean) {
         saved = if (on) saved + id else saved - id
         prefs.edit().putStringSet("saved", saved).apply()
     }
-    fun setCompared(id: String, on: Boolean): String? {
-        if (on && id !in compared && compared.size >= 4) return "最多对比 4 个项目，请先移除一个"
-        compared = if (on) compared + id else compared - id
-        prefs.edit().putStringSet("compare", compared).apply()
-        return null
-    }
     fun note(id: String) = prefs.getString("note:$id", "").orEmpty()
     fun writeNote(id: String, value: String) = prefs.edit().putString("note:$id", value).apply()
+
+    var schoolProfiles by mutableStateOf(emptyMap<String, SchoolProfileRow>())
 
     var themeMode by mutableStateOf(prefs.getString("theme.mode", "system") ?: "system")
     var accentColor by mutableStateOf(prefs.getString("theme.accent", "blue") ?: "blue")
@@ -183,12 +168,68 @@ class Library(private val context: Context, val toast: MochiToastState) {
         prefs.edit().putBoolean("theme.glass", enabled).apply()
     }
 
-    var reader by mutableStateOf<ReaderRequest?>(null)
+    var searchProvider by mutableStateOf(prefs.getString("search.provider", WebSearch.SO360) ?: WebSearch.SO360)
+    var searchApiKey by mutableStateOf(prefs.getString("search.apiKey", "").orEmpty())
+    fun saveSearch(provider: String, apiKey: String) {
+        val valid = if (WebSearch.isValidProvider(provider)) provider else WebSearch.SO360
+        searchProvider = valid
+        searchApiKey = apiKey.trim()
+        prefs.edit().putString("search.provider", valid).putString("search.apiKey", searchApiKey).apply()
+    }
+
+    val localApiPort = 17890
+    var localApiEnabled by mutableStateOf(prefs.getBoolean("api.enabled", BuildConfig.DEBUG))
+    var localApiToken by mutableStateOf(
+        prefs.getString("api.token", "").orEmpty().ifBlank {
+            val chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"
+            val bytes = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }
+            String(bytes.map { chars[(it.toInt() and 0xFF) % chars.length] }.toCharArray()).also {
+                prefs.edit().putString("api.token", it).apply()
+            }
+        }
+    )
+    var localApiStatus by mutableStateOf("未启用")
+    private var localApiServer: LocalApiServer? = null
+
+    fun applyLocalApi(enabled: Boolean) {
+        localApiEnabled = enabled
+        prefs.edit().putBoolean("api.enabled", enabled).apply()
+        syncLocalApi()
+    }
+
+    fun syncLocalApi() {
+        if (localApiEnabled) {
+            localApiStatus = "启动中…"
+            val server = localApiServer ?: LocalApiServer(this).also { localApiServer = it }
+            server.start(localApiPort)
+        } else {
+            localApiServer?.stop()
+            localApiServer = null
+            localApiStatus = "未启用"
+        }
+    }
+
+    fun resetLocalApiToken() {
+        val chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"
+        val bytes = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }
+        val next = String(bytes.map { chars[(it.toInt() and 0xFF) % chars.length] }.toCharArray())
+        prefs.edit().putString("api.token", next).apply()
+        localApiToken = next
+    }
+
     var beaconPrompt by mutableStateOf<String?>(null)
     val workspace = Workspace(context)
     var workspaceFiles by mutableStateOf(emptyList<WorkspaceFile>())
     fun refreshWorkspace() {
         workspaceFiles = workspace.list()
+    }
+    suspend fun migrateWorkspaceLayout() = withContext(Dispatchers.IO) {
+        if (workspace.migrateLegacyRoot()) chat.prefixLegacyWorkspacePaths()
+        refreshWorkspace()
+    }
+    suspend fun readWorkspaceExtracted(path: String): String? = withContext(Dispatchers.IO) {
+        val file = workspace.fileFor(path) ?: return@withContext null
+        SourceReader.extractText(context, file)
     }
     suspend fun addWorkspaceFile(uri: Uri): Boolean {
         val path = workspace.importUri(uri) ?: return false
@@ -200,8 +241,11 @@ class Library(private val context: Context, val toast: MochiToastState) {
         refreshWorkspace()
         return deleted
     }
-    fun open(url: String, title: String = "") {
-        reader = ReaderRequest(url, title)
+    fun openWebLink(url: String) {
+        if (!url.startsWith("http://") && !url.startsWith("https://")) return
+        runCatching {
+            context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(url)))
+        }.onFailure { toast.show("没有可打开链接的应用") }
     }
     fun askBeacon(prompt: String) {
         beaconPrompt = prompt
@@ -213,7 +257,6 @@ class Library(private val context: Context, val toast: MochiToastState) {
     fun cacheFetched(page: FetchedPage) {
         synchronized(fetchedPages) { fetchedPages[page.url] = page }
     }
-    fun cachedFetched(url: String): FetchedPage? = synchronized(fetchedPages) { fetchedPages[url] }
 
     private var approvalGate: CompletableDeferred<ApprovalDecision>? = null
     var pendingApproval by mutableStateOf<PendingApproval?>(null)
@@ -567,32 +610,39 @@ private fun Beacon(library: Library, toast: MochiToastState) {
         }
     }
     LaunchedEffect(library) {
-        library.db.documents().observe().collect { library.documents = it }
-    }
-    LaunchedEffect(library) {
-        library.refreshWorkspace()
+        library.migrateWorkspaceLayout()
+        library.syncLocalApi()
     }
     LaunchedEffect(Unit) {
         try {
-            val directory = withContext(Dispatchers.IO) { readDirectory(context) }
             withContext(Dispatchers.IO) {
-                val db = library.db
-                db.store(db.index().missing(), Origin.LEGACY)
-                if (db.entries().count() == 0) db.load(context.assets.open("sjtu.json"), seed = true)
-                db.seedRegional(context)
-                db.seedReports(context)
+                val prefs = context.getSharedPreferences("choices", Context.MODE_PRIVATE)
+                val staleKeys = prefs.all.keys.filter { it.startsWith("school.logo.") }
+                if (staleKeys.isNotEmpty()) prefs.edit().also { ed -> staleKeys.forEach { ed.remove(it) }; ed.apply() }
+                library.db.schoolProfiles().seed(readDirectoryProfiles(context))
             }
-            val history = withContext(Dispatchers.IO) { readHistory(context) }
-            library.db.entries().observe().map { rows ->
-                library.db.decode(rows).map { program -> program.withHistory(history) }
-            }.flowOn(Dispatchers.Default).collect { programs ->
-                library.programs = programs
-                //院校列表只列数据库实际有项目的学校，名录仅补全校情
-                library.schools = programs.distinctBy { it.school }.map { p ->
-                    directory[p.school] ?: School(p.school, p.area, "", "", "", "", "")
-                }.sortedBy { it.name }
-                library.loading = false
-            }
+            val missingSeeded = mutableSetOf<String>()
+            combine(
+                library.db.entries().observe().map { rows -> library.db.decode(rows) }.flowOn(Dispatchers.Default),
+                library.db.schoolProfiles().observe(),
+            ) { programs, profiles -> Pair(programs, profiles.associateBy { it.school }) }
+                .collect { (programs, profileMap) ->
+                    val merged = profileMap.toMutableMap()
+                    val toSeed = mutableListOf<SchoolProfileRow>()
+                    programs.forEach { p ->
+                        if (p.school !in merged && missingSeeded.add(p.school)) {
+                            defaultSchoolProfile(p.school, p.area).also { merged[p.school] = it; toSeed += it }
+                        }
+                    }
+                    if (toSeed.isNotEmpty()) withContext(Dispatchers.IO) { library.db.schoolProfiles().seed(toSeed) }
+                    library.programs = programs
+                    library.schoolProfiles = merged
+                    //院校列表只列数据库实际有项目的学校，校情字段全部来自 SchoolProfile 表
+                    library.schools = programs.distinctBy { it.school }.map { p ->
+                        (merged[p.school] ?: defaultSchoolProfile(p.school, p.area)).toSchool()
+                    }.sortedBy { it.name }
+                    library.loading = false
+                }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -618,24 +668,29 @@ private fun Beacon(library: Library, toast: MochiToastState) {
                     openManage = { nav.push("manage") },
                     openOverview = { nav.push("overview") },
                     openBeacon = { openBeacon(null) },
-                    askBeacon = { prompt -> openBeacon(prompt) },
                 )
                 route == "overview" -> DataOverview(library)
                 route == "manage" -> DataManagement(library, pick = {
                     picker.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
                 }, openBeacon = { openBeacon(null) })
                 route == "favorites" -> Browse(library, wide, true, show, back = true, browse = { nav.pop() })
-                route == "documents" -> Documents(library, wide, back = true, manage = { nav.push("manage") })
+                route == "documents" -> Documents(
+                    library,
+                    wide,
+                    back = true,
+                    manage = { nav.push("manage") },
+                    openProgram = { id -> nav.push(id) },
+                    openSchool = { name -> nav.push("school:$name") },
+                )
                 route == "beacon" -> BeaconChat(library, onBack = { nav.pop() })
                 route.startsWith("school:") -> {
                     library.schools.find { it.name == route.removePrefix("school:") }?.let {
-                        SchoolProfile(library, it, true, show, askBeacon = { prompt -> openBeacon(prompt) })
+                        SchoolProfile(library, it, true, show)
                     }
                 }
                 else -> library.programs.find { it.id == route }?.let { Detail(library, it, back = true) }
             }
         }
-        SourceSheetHost(library, openBeacon = { prompt -> openBeacon(prompt) })
         MochiToastHost(toast)
     }
 }
@@ -651,23 +706,18 @@ private fun Home(
     openManage: () -> Unit,
     openOverview: () -> Unit,
     openBeacon: () -> Unit,
-    askBeacon: (String) -> Unit,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val holder = rememberSaveableStateHolder()
     var workspaceOpen by rememberSaveable { mutableStateOf(false) }
     val backdrop = rememberMochiBackdrop(MochiDefaults.groupedBackground())
-    val items = remember(library.compared.size) {
+    val items = remember {
         persistentListOf(
             MochiTabItem("院校", selectedIcon = { tint -> MochiIonicon("school", tint = tint) }) {
                 MochiIonicon("school-outline", tint = it)
             },
             MochiTabItem("专业", selectedIcon = { tint -> MochiIonicon("search", tint = tint) }) {
                 MochiIonicon("search-outline", tint = it)
-            },
-            MochiTabItem("对比", badge = library.compared.size.takeIf { it > 0 }?.toString(),
-                selectedIcon = { tint -> MochiIonicon("stats-chart", tint = tint) }) {
-                MochiIonicon("stats-chart-outline", tint = it)
             },
             MochiTabItem("我的", selectedIcon = { tint -> MochiIonicon("person-circle", tint = tint) }) {
                 MochiIonicon("person-circle-outline", tint = it)
@@ -684,10 +734,9 @@ private fun Home(
             Box(Modifier.fillMaxSize().mochiBackdropSource(backdrop)) {
                 holder.SaveableStateProvider(tab) {
                     when (tab) {
-                        0 -> Schools(library, wide, openSchool, show, askBeacon)
+                        0 -> Schools(library, wide, openSchool, show)
                         1 -> Browse(library, wide, false, show) { tab = 1 }
-                        2 -> Compare(library, show) { tab = 1 }
-                        3 -> Mine(library, openFavorites, openDocuments, openManage, openBeacon, openOverview) { workspaceOpen = true }
+                        2 -> Mine(library, openFavorites, openDocuments, openManage, openBeacon, openOverview) { workspaceOpen = true }
                         else -> SettingsPage(library)
                     }
                 }

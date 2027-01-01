@@ -10,3 +10,5 @@ keystore/
 *.iml
 __pycache__/
 build-output.log
+
+/screenshots/

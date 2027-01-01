@@ -30,7 +30,6 @@ fun Mine(
                 Row(Modifier.fillMaxWidth().padding(18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     listOf(
                         "收藏" to lib.saved.size,
-                        "对比" to lib.compared.size,
                         "项目" to lib.programs.size,
                     ).forEach { (label, value) ->
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -53,7 +52,7 @@ fun Mine(
                 )
                 MochiListRow(
                     "资料库",
-                    subtitle = "本地数据索引与已保存网页原文",
+                    subtitle = "搜索数据库校情与招生数据、院校源文件夹原件",
                     chevron = true,
                     leading = { MochiIonicon("folder-open-outline", tint = colors.primary, size = 20.dp) },
                     onClick = openDocuments,
@@ -90,7 +89,7 @@ fun Mine(
                 )
                 MochiListRow(
                     "数据管理",
-                    subtitle = "本地导入与资料库概况",
+                    subtitle = "手动增删改查招生项目与院校校情",
                     chevron = true,
                     leading = { MochiIonicon("cloud-download-outline", tint = colors.primary, size = 20.dp) },
                     onClick = openManage,

@@ -81,6 +81,7 @@ dependencies {
     implementation("org.jsoup:jsoup:1.21.2")
     implementation("io.noties.markwon:core:4.6.2")
     implementation("io.noties.markwon:ext-tables:4.6.2")
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
     ksp("androidx.room:room-compiler:2.8.5")
 
     // Google ADK (Kotlin). The OpenAI-compatible model client talks to DeepSeek's endpoint.

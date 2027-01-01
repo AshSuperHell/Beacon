@@ -23,6 +23,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -68,7 +69,7 @@ import java.util.Locale
 
 private val suggestions = listOf(
     "085400 有哪些学校",
-    "对比上交和杭电的电子信息",
+    "上交和杭电的电子信息有什么区别",
     "整理我收藏的项目",
     "帮我联网查目标院校的公告",
 )
@@ -127,13 +128,21 @@ fun BeaconChat(lib: Library, onBack: () -> Unit) {
         lib.discardStaged()
     }
     val approval = lib.pendingApproval?.takeIf { it.conversationId == active }
-    LaunchedEffect(messages.size, lib.agentRunning, approval?.callId) {
-        val target = messages.size + (if (lib.agentRunning) 1 else 0) + (if (approval != null) 1 else 0)
-        if (target > 0) {
-            listState.animateScrollToItem(target)
-            //长回答首帧未测完高度，再滚一次
-            kotlinx.coroutines.delay(150)
-            listState.animateScrollToItem(target)
+    LaunchedEffect(active, messages.size, lib.agentRunning, approval?.callId) {
+        val lastIndex = messages.lastIndex + (if (lib.agentRunning && approval == null) 1 else 0) + (if (approval != null) 1 else 0)
+        if (lastIndex >= 0) {
+            //Markdown 表格异步测高会多次改变末条高度，按布局底部差值反复对齐到输入框上方
+            repeat(12) { attempt ->
+                val info = listState.layoutInfo
+                val last = info.visibleItemsInfo.lastOrNull()
+                if (last == null || last.index < lastIndex) {
+                    listState.scrollToItem(lastIndex)
+                } else {
+                    val delta = ((last.offset + last.size) - (info.viewportEndOffset - info.afterContentPadding)).toFloat()
+                    if (kotlin.math.abs(delta) > 1f) listState.scroll { scrollBy(delta) }
+                }
+                if (attempt < 11) kotlinx.coroutines.delay(90)
+            }
         }
     }
 
@@ -206,11 +215,12 @@ fun BeaconChat(lib: Library, onBack: () -> Unit) {
             )
             Row(Modifier.fillMaxWidth().weight(1f)) {
                 Box(Modifier.weight(1f).fillMaxHeight()) {
+                    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                     Box(Modifier.fillMaxSize().mochiBackdropSource(backdrop)) {
                         LazyColumn(
                             state = listState,
                             modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 112.dp + navBottom),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             if (messages.isEmpty()) {
@@ -226,7 +236,7 @@ fun BeaconChat(lib: Library, onBack: () -> Unit) {
                                             style = MochiTheme.textStyles.headlineSmall.copy(fontWeight = FontWeight.Bold),
                                         )
                                         Text(
-                                            "查询本机院校专业数据，也能联网抓取官网公告和招生页面并保存原文；需要写入目录时会先给你确认草稿。导入 txt 后会按内容整理。",
+                                            "查询本机院校专业数据，也能联网检索并下载学校 PDF/Excel/Word 原件到资料库；写入数据库前会先给你确认。导入 txt 后会按内容整理。",
                                             style = MochiTheme.textStyles.subhead,
                                             color = MochiTheme.colorScheme.onSurfaceVariant,
                                         )
@@ -243,19 +253,14 @@ fun BeaconChat(lib: Library, onBack: () -> Unit) {
                                 }
                             }
                             items(messages, key = { it.id }) { message ->
-                                ChatBubble(message) { url ->
-                                    if (url.startsWith("https://")) lib.open(url)
-                                    else lib.toast.show("暂不支持打开这个链接")
-                                }
+                                ChatBubble(message) { url -> lib.openWebLink(url) }
                             }
                             if (lib.agentRunning && approval == null) item("running") { RunningRow(lib.agentPhase) }
                             if (approval != null) item("approval:${approval.callId}") { ApprovalCard(lib, approval) }
-                            item("tail") { Spacer(Modifier.height(210.dp)) }
                         }
                     }
                     val density = LocalDensity.current
                     val imeOpen = WindowInsets.ime.getBottom(density) > 0
-                    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
                     val barBottom = if (imeOpen) 8.dp else navBottom + 12.dp
                     ChatInput(
                         lib = lib,
@@ -466,26 +471,23 @@ private fun ApprovalCard(lib: Library, approval: PendingApproval) {
     var edited by rememberSaveable(approval.callId) {
         mutableStateOf(approval.editableJson?.let(::prettyJson).orEmpty())
     }
-    val sources = remember(editable, edited) {
-        if (!editable) emptyMap() else runCatching {
-            val obj = org.json.JSONObject(edited)
-            buildMap {
-                obj.optString("catalogUrl").takeIf { it.startsWith("https://") }?.let { put("查看目录", it) }
-                obj.optString("planUrl").takeIf { it.startsWith("https://") }?.let { put("查看计划", it) }
-            }
-        }.getOrDefault(emptyMap())
-    }
     var error by remember(approval.callId) { mutableStateOf<String?>(null) }
     fun approve() {
         if (!editable) {
             lib.respondApproval(true)
             return
         }
-        val id = approval.programId
-        if (id.isNullOrBlank()) {
-            error = "缺少项目 ID"
+        if (approval.programId.isNullOrBlank()) {
+            try {
+                org.json.JSONObject(edited)
+                error = null
+                lib.respondApproval(true, edited)
+            } catch (e: Exception) {
+                error = "JSON 格式不正确：${e.message ?: ""}"
+            }
             return
         }
+        val id = approval.programId
         val original = approval.originalJson?.takeIf { it.isNotBlank() }?.let { Entry(id, it) }
         try {
             val draft = lib.db.gateway.revalidate(original, id, edited)
@@ -537,15 +539,6 @@ private fun ApprovalCard(lib: Library, approval: PendingApproval) {
                     error = error,
                     textStyle = styles.footnote.copy(fontFamily = FontFamily.Monospace),
                 )
-                if (sources.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    sources.forEach { (label, url) ->
-                        MochiButton(
-                            { lib.open(url, label) },
-                            Modifier.weight(1f),
-                            style = MochiButtonStyle.Tonal,
-                        ) { Text(label) }
-                    }
-                }
             }
             if (error != null && !editable) {
                 Text(error!!, style = styles.footnote, color = colors.error)

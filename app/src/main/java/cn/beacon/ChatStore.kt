@@ -1,8 +1,6 @@
 package cn.beacon
 
 import androidx.room.*
-import androidx.room.migration.Migration
-import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 //ChatMessage 存展示文本；AgentHistory 存回放给模型的精简问答
@@ -65,6 +63,8 @@ abstract class ChatDao {
     @Query("DELETE FROM Conversation WHERE id = :id") abstract suspend fun dropConversation(id: String)
     @Query("DELETE FROM ChatMessage WHERE conversationId = :id") abstract suspend fun clearMessages(id: String)
     @Query("DELETE FROM ImportedFile WHERE conversationId = :id") abstract suspend fun clearFiles(id: String)
+    @Query("UPDATE ImportedFile SET workspacePath = 'temp/' || workspacePath WHERE workspacePath != '' AND substr(workspacePath, 1, 5) != 'temp/' AND substr(workspacePath, 1, 8) != 'sources/'")
+    abstract suspend fun prefixLegacyWorkspacePaths()
 
     @Query("SELECT * FROM AgentHistory WHERE conversationId = :id ORDER BY position")
     abstract suspend fun history(id: String): List<AgentHistoryRow>
@@ -100,27 +100,4 @@ abstract class ChatDao {
     }
 }
 
-internal val CHAT_MIGRATION = object : Migration(3, 4) {
-    override fun migrate(db: SupportSQLiteDatabase) {
-        db.execSQL("""CREATE TABLE IF NOT EXISTS Conversation (
-            id TEXT NOT NULL PRIMARY KEY, title TEXT NOT NULL,
-            created INTEGER NOT NULL, updated INTEGER NOT NULL)""")
-        db.execSQL("""CREATE TABLE IF NOT EXISTS ChatMessage (
-            id TEXT NOT NULL PRIMARY KEY, conversationId TEXT NOT NULL, role TEXT NOT NULL,
-            text TEXT NOT NULL, time INTEGER NOT NULL, fileId TEXT, fileName TEXT,
-            note TEXT NOT NULL)""")
-        db.execSQL("CREATE INDEX IF NOT EXISTS index_ChatMessage_conversationId ON ChatMessage(conversationId)")
-        db.execSQL("""CREATE TABLE IF NOT EXISTS ImportedFile (
-            id TEXT NOT NULL PRIMARY KEY, conversationId TEXT NOT NULL, name TEXT NOT NULL,
-            text TEXT NOT NULL, created INTEGER NOT NULL)""")
-        db.execSQL("""CREATE TABLE IF NOT EXISTS AgentHistory (
-            conversationId TEXT NOT NULL, position INTEGER NOT NULL, role TEXT NOT NULL,
-            text TEXT NOT NULL, PRIMARY KEY(conversationId, position))""")
-    }
-}
 
-internal val WORKSPACE_MIGRATION = object : Migration(7, 8) {
-    override fun migrate(db: SupportSQLiteDatabase) {
-        db.execSQL("ALTER TABLE ImportedFile ADD COLUMN workspacePath TEXT NOT NULL DEFAULT ''")
-    }
-}

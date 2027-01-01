@@ -1,9 +1,7 @@
 package cn.beacon
 
 import androidx.room.*
-import androidx.room.migration.Migration
 import androidx.sqlite.db.SimpleSQLiteQuery
-import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteQuery
 import kotlinx.coroutines.flow.Flow
 import org.json.JSONObject
@@ -29,7 +27,7 @@ data class Major(@PrimaryKey val majorId: String, val code: String, val degree: 
 data class Offering(
     @PrimaryKey val id: String, val majorId: String, val school: String,
     val year: Int, val dept: String, val college: String, val title: String, val mode: String,
-    val plan: Int, val planScope: String, val catalogUrl: String, val planUrl: String,
+    val plan: Int?, val totalPlan: Int?, val recommendedPlan: Int?, val catalogUrl: String, val planUrl: String,
     val origin: String, val indexedAt: Long
 )
 
@@ -60,10 +58,10 @@ abstract class ProgramIndex {
     @Upsert abstract fun majors(items: List<Major>)
     @Upsert abstract fun offerings(items: List<Offering>)
     @Query("DELETE FROM StudyTrack WHERE offeringId IN (:ids)") abstract fun clearTracks(ids: List<String>)
+    @Query("DELETE FROM Offering WHERE id IN (:ids)") abstract fun deleteOfferings(ids: List<String>)
+    @Query("DELETE FROM Major WHERE majorId NOT IN (SELECT majorId FROM Offering)") abstract fun pruneMajors()
+    @Query("DELETE FROM Institution WHERE school NOT IN (SELECT school FROM Offering)") abstract fun pruneInstitutions()
     @Insert abstract fun tracks(items: List<StudyTrack>)
-    @Query("SELECT e.* FROM Entry e LEFT JOIN Offering o ON o.id=e.id WHERE o.id IS NULL")
-    abstract fun missing(): List<Entry>
-
     @RawQuery(observedEntities = [Offering::class, Major::class, Institution::class, StudyTrack::class])
     protected abstract fun observe(query: SupportSQLiteQuery): Flow<List<OfferingRef>>
 
@@ -95,18 +93,16 @@ abstract class ProgramIndex {
     }
 }
 
-internal enum class Origin { LEGACY, BUNDLED, FILE, OFFICIAL, REVIEWED }
+internal enum class Origin { FILE, REVIEWED }
 
 internal fun Catalog.store(rows: List<Entry>, origin: Origin, insertOnly: Boolean = false) {
     if (rows.isEmpty()) return
     runInTransaction {
-        val accepted = when {
-            origin == Origin.LEGACY -> rows
-            insertOnly -> {
-                val added = entries().seed(rows)
-                rows.filterIndexed { i, _ -> added[i] != -1L }
-            }
-            else -> { entries().put(rows); rows }
+        val accepted = if (insertOnly) {
+            val added = entries().seed(rows)
+            rows.filterIndexed { i, _ -> added[i] != -1L }
+        } else {
+            entries().put(rows); rows
         }
         val programs = accepted.map { row ->
             JSONObject(row.json).program().also { require(it.id == row.id) }
@@ -119,7 +115,7 @@ internal fun Catalog.store(rows: List<Entry>, origin: Origin, insertOnly: Boolea
         dao.majors(programs.distinctBy { it.majorId }.map { Major(it.majorId, it.code, it.degree) })
         dao.offerings(programs.map {
             Offering(it.id, it.majorId, it.school, it.year, it.dept, it.college, it.name,
-                it.mode, it.plan, it.planScope, it.catalogUrl, it.planUrl, origin.name, now)
+                it.mode, it.plan, it.totalPlan, it.recommendedPlan, it.catalogUrl, it.planUrl, origin.name, now)
         })
         programs.chunked(400).forEach { chunk ->
             dao.clearTracks(chunk.map { it.id })
@@ -127,26 +123,18 @@ internal fun Catalog.store(rows: List<Entry>, origin: Origin, insertOnly: Boolea
                 StudyTrack(p.id, i, t.name, t.exam, t.papers.any { it.startsWith("408") })
             } })
         }
+        dao.pruneMajors()
+        dao.pruneInstitutions()
     }
 }
 
-internal val PROGRAM_MIGRATION = object : Migration(2, 3) {
-    override fun migrate(db: SupportSQLiteDatabase) {
-        db.execSQL("CREATE TABLE Institution (school TEXT NOT NULL PRIMARY KEY, area TEXT NOT NULL, alias TEXT NOT NULL)")
-        db.execSQL("CREATE TABLE Major (majorId TEXT NOT NULL PRIMARY KEY, code TEXT NOT NULL, degree TEXT NOT NULL)")
-        db.execSQL("CREATE INDEX index_Major_code_degree ON Major(code,degree)")
-        db.execSQL("""CREATE TABLE Offering (
-            id TEXT NOT NULL PRIMARY KEY, majorId TEXT NOT NULL, school TEXT NOT NULL,
-            year INTEGER NOT NULL, dept TEXT NOT NULL, college TEXT NOT NULL, title TEXT NOT NULL,
-            mode TEXT NOT NULL, plan INTEGER NOT NULL, planScope TEXT NOT NULL,
-            catalogUrl TEXT NOT NULL, planUrl TEXT NOT NULL, origin TEXT NOT NULL, indexedAt INTEGER NOT NULL,
-            FOREIGN KEY(id) REFERENCES Entry(id) ON DELETE CASCADE,
-            FOREIGN KEY(majorId) REFERENCES Major(majorId), FOREIGN KEY(school) REFERENCES Institution(school))""")
-        db.execSQL("CREATE INDEX index_Offering_majorId_mode_school ON Offering(majorId,mode,school)")
-        db.execSQL("CREATE UNIQUE INDEX index_Offering_school_year_dept_majorId_mode ON Offering(school,year,dept,majorId,mode)")
-        db.execSQL("""CREATE TABLE StudyTrack (
-            offeringId TEXT NOT NULL, position INTEGER NOT NULL, title TEXT NOT NULL,
-            exam TEXT NOT NULL, has408 INTEGER NOT NULL, PRIMARY KEY(offeringId,position),
-            FOREIGN KEY(offeringId) REFERENCES Offering(id) ON DELETE CASCADE)""")
+internal fun Catalog.removeEntry(id: String) {
+    runInTransaction {
+        val dao = index()
+        dao.clearTracks(listOf(id))
+        dao.deleteOfferings(listOf(id))
+        entries().delete(id)
+        dao.pruneMajors()
+        dao.pruneInstitutions()
     }
 }

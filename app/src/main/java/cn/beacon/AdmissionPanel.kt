@@ -1,202 +1,241 @@
 package cn.beacon
 
-import androidx.compose.foundation.*
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import ui.feice.mochi.basic.*
-import kotlinx.collections.immutable.persistentListOf
-import ui.feice.mochi.effect.content.*
-import ui.feice.mochi.list.*
 import ui.feice.mochi.theme.MochiTheme
 
-private const val Missing = "待收录"
+@Composable
+fun StatTile(label: String, value: String, sub: String?, modifier: Modifier = Modifier, accent: Boolean = false) {
+    val colors = MochiTheme.colorScheme
+    val styles = MochiTheme.textStyles
+    Column(
+        modifier.clip(RoundedCornerShape(18.dp))
+            .background(colors.surfaceContainer)
+            .border(1.dp, colors.outlineVariant.copy(alpha = .4f), RoundedCornerShape(18.dp))
+            .padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            if (accent) {
+                Box(Modifier.size(7.dp).clip(CircleShape).background(colors.primary))
+            }
+            Text(label, style = styles.subhead.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium), color = colors.onSurfaceVariant, maxLines = 1)
+        }
+        Text(
+            value,
+            style = styles.headlineSmall.copy(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold),
+            color = if (accent) colors.primary else colors.onSurface,
+            maxLines = 1,
+        )
+        if (sub != null) Text(sub, style = styles.bodySmall, color = colors.onSurfaceVariant, maxLines = 1)
+    }
+}
 
-fun LazyListScope.analysis(p: Program, lib: Library, year: Int, selectYear: (Int) -> Unit,
-                           scope: String, selectScope: (String) -> Unit, metric: Int, selectMetric: (Int) -> Unit) {
-    val years = (p.admissions.map { it.year } + p.lines.map { it.year } + (p.year - 1)).distinct().sortedDescending()
-    val records = p.admissions.filter { it.year == year }
+@Composable
+fun FilterPill(label: String, selected: Boolean, onClick: () -> Unit) {
+    val colors = MochiTheme.colorScheme
+    val shape = RoundedCornerShape(22.dp)
+    Box(
+        Modifier.clip(shape)
+            .background(if (selected) colors.primary else colors.surfaceContainer)
+            .border(1.dp, if (selected) colors.primary else colors.outlineVariant.copy(alpha = .55f), shape)
+            .clickable(onClick = onClick)
+            .heightIn(min = 42.dp)
+            .padding(horizontal = 20.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            style = MochiTheme.textStyles.subhead.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+            color = if (selected) colors.onPrimary else colors.onSurface,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+fun ProgramAnalysis(lib: Library, p: Program) {
+    val colors = MochiTheme.colorScheme
+    val styles = MochiTheme.textStyles
+    val years = remember(p.admissions) { p.admissions.map { it.year }.distinct().sortedDescending() }
+    if (years.isEmpty()) return
+
+    var year by rememberSaveable(p.id) { mutableIntStateOf(years.first()) }
+    val safeYear = if (year in years) year else years.first()
+    val records = p.admissions.filter { it.year == safeYear }
+    var scope by rememberSaveable(p.id) { mutableStateOf("") }
     val entry = records.find { it.scope == scope } ?: records.firstOrNull()
-    val school = p.lines.find { it.year == year }
-    if (p.admissions.any { it.hasStats }) {
-        item("analysisMetric") {
-            MochiSegmentedControl(metric, selectMetric, persistentListOf("录取画像", "竞争分析", "历年趋势"), Modifier.fillMaxWidth())
-        }
-        if (metric == 2) {
-            item("history") { AnnualTrends(p, lib) }
-            return
-        }
-    }
-    item("years") {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                years.forEach { y -> MochiChip("$y", year == y, { selectYear(y) }) }
-            }
-            if (records.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                records.forEach { record ->
-                    MochiChip(record.scope, entry == record, { selectScope(record.scope) })
-                }
-            }
-        }
-    }
-    if (entry == null && p.admissions.any { it.hasStats }) {
-        if (school != null) item("line") { Threshold(year, school, null, lib) }
-        item("unavailable") {
-            MochiListSection(header = "$year 年录取统计") {
-                MochiListRow("该年度暂无可匹配的报录数据", subtitle = "可切换到其他年份或查看历年趋势。")
-            }
-        }
-        return
-    }
-    if (entry != null && entry.hasStats) {
-        item("report") {
-            if (metric == 1) Competition(entry) else Portrait(p, entry, school, lib)
-        }
-        item("origin") {
-            MochiListSection(header = "数据来源") {
-                MochiListRow("$year 年" + if (entry.provisional) "复试结果公示" else "报考与录取统计",
-                    subtitle = "${entry.survey?.college ?: p.college}  ${p.mode}",
-                    chevron = true, onClick = { lib.open(entry.url) })
-                if (school != null && school.url != entry.url) MochiListRow("$year 年${school.title}", chevron = true, onClick = { lib.open(school.url) })
-            }
-        }
-        return
-    }
-    item("threshold") {
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            if (maxWidth >= 680.dp && entry != null) {
-                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Box(Modifier.weight(1f)) { Threshold(year, school, entry, lib) }
-                    Box(Modifier.weight(1f)) { Rules(entry) }
-                }
-            } else Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Threshold(year, school, entry, lib)
-                Rules(entry)
-            }
-        }
-    }
-    item("distribution") {
-        val scores = entry?.scores
-        var expanded by rememberSaveable(year, scope) { mutableStateOf(scores != null) }
-        MochiListCard(animateHeight = false) {
-            MochiListDisclosure("实际录取考生的初试成绩", expanded, { expanded = it },
-                subtitle = "最低分、中位数、中间 50% 区间、最高分",
-                value = scores?.let { "样本 ${it.count} 人" } ?: Missing) {
-                MochiListRow("最低分", value = scores?.min?.toString() ?: Missing)
-                MochiListRow("中位数", value = scores?.median?.pretty() ?: Missing)
-                MochiListRow("中间 50% 区间", value = scores?.let { "${it.q1.pretty()} – ${it.q3.pretty()}" } ?: Missing)
-                MochiListRow("最高分", value = scores?.max?.toString() ?: Missing)
-            }
-        }
-    }
-    item("competition") {
-        val hasCounts = listOf(entry?.admitted, entry?.interviewed, entry?.applicants, entry?.recommended).any { it != null }
-        var expanded by rememberSaveable(year, scope) { mutableStateOf(hasCounts) }
-        MochiListCard(animateHeight = false) {
-            MochiListDisclosure("招生与竞争", expanded, { expanded = it },
-                subtitle = "统考、推免、报录比、复试录取率", value = if (hasCounts) null else Missing) {
-                MochiListRow("统考报考人数", value = entry?.applicants?.toString() ?: Missing)
-                MochiListRow("参加复试人数", value = entry?.interviewed?.toString() ?: Missing)
-                MochiListRow("统考实际录取", value = entry?.admitted?.toString() ?: Missing)
-                MochiListRow("推免录取", value = entry?.recommended?.toString() ?: Missing)
-                MochiListRow("统考报录比", value = entry?.ratio ?: Missing)
-                MochiListRow("复试录取率", value = entry?.conversion ?: Missing)
-            }
-        }
-    }
-    item("analysisSource") {
-        MochiListSection(header = "数据来源") {
-            if (entry != null) MochiListRow("$year 年${entry.scope}原文", chevron = true, onClick = { lib.open(entry.url) })
-            if (school != null) MochiListRow("$year 年${school.title}", chevron = true, onClick = { lib.open(school.url) })
-            MochiListRow("${p.year} 年招生专业目录", chevron = true, onClick = { lib.open(p.catalogUrl) })
-        }
-    }
-}
 
-@Composable
-private fun Threshold(year: Int, school: Line?, entry: Admission?, lib: Library) {
-    MochiListCard {
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            ChartTitle("$year 年复试门槛", "git-compare-outline")
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                MochiBlurText("${school?.label ?: "复试线"}   ${school?.total?.let { "$it 分" } ?: Missing}",
-                    Modifier.weight(1f).clickable(enabled = school != null) { school?.let { lib.open(it.url) } },
-                    color = MochiTheme.colorScheme.primary, style = MochiTheme.textStyles.titleMedium)
-                if (school != null) Text("单科  ${school.papers}", color = MochiTheme.colorScheme.onSurfaceVariant,
-                    style = MochiTheme.textStyles.footnote)
+    //箱线图优先取当前口径，缺失年份回退到有分数公示的口径并在行内标明
+    val boxRows = years.mapNotNull { y ->
+        val list = p.admissions.filter { it.year == y && it.scores != null }
+        val chosen = list.find { it.scope == entry?.scope } ?: list.find { it.scope.contains("普通") } ?: list.firstOrNull()
+        chosen?.scores?.let { s ->
+            chosen.scope to BoxDatum(y, s.min.toDouble(), s.q1, s.median, s.q3, s.max.toDouble(), s.mean, s.count)
+        }
+    }.sortedBy { it.second.year }.takeLast(5)
+    val boxItems = boxRows.map { it.second }
+
+    val yearlyRatios = years.mapNotNull { y ->
+        val list = p.admissions.filter { it.year == y && it.ratioValue != null }
+        val chosen = list.find { it.scope == entry?.scope } ?: list.firstOrNull()
+        chosen?.ratioValue?.let { y to it }
+    }.sortedBy { it.first }
+
+    val planHistory = remember(p.id, lib.programs) { yearlyExamPlans(p, lib.programs) }
+    val prevPlan = planHistory.lastOrNull { it.first < p.year }?.second
+    val planChangeText = if (p.plan != null && prevPlan != null && prevPlan > 0) {
+        val diff = p.plan - prevPlan
+        if (diff == 0) "同比持平" else "${if (diff > 0) "+" else ""}$diff 人"
+    } else "未公布"
+    val planChangePct = if (p.plan != null && prevPlan != null && prevPlan > 0) {
+        val pct = (p.plan - prevPlan) * 100.0 / prevPlan
+        "较 ${p.year - 1} 年 ${if (pct >= 0) "+" else ""}${pct.toInt()}%"
+    } else null
+
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("年份", Modifier.width(52.dp), style = styles.subhead, color = colors.onSurfaceVariant)
+                Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    years.forEach { y -> FilterPill("$y", safeYear == y, { year = y }) }
+                }
             }
-            if (entry == null || entry.groups.isEmpty()) {
-                if (school?.label != "专业线") Text("院系线与方向线待收录", style = MochiTheme.textStyles.subhead)
-            } else {
-                Text("${entry.scope}，条形长度表示方向线超出校线的分数。",
-                    color = MochiTheme.colorScheme.onSurfaceVariant, style = MochiTheme.textStyles.footnote)
-                entry.groups.forEach { group ->
-                    val diff = school?.let { group.cutoff - it.total }
-                    val label = when {
-                        diff == null -> ""
-                        diff == 0 -> "同校线"
-                        diff > 0 -> "高于校线 $diff 分"
-                        else -> "低于校线 ${-diff} 分"
-                    }
-                    Column(Modifier.clickable { lib.open(entry.url) }.padding(vertical = 5.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(group.label, Modifier.weight(1f), style = MochiTheme.textStyles.subhead)
-                            MochiCounterText(group.cutoff.toLong(), color = MochiTheme.colorScheme.primary,
-                                style = MochiTheme.textStyles.titleMedium.copy(fontWeight = FontWeight.Bold)) { "$it 分" }
-                        }
-                        if (school != null && diff != null && diff > 0) {
-                            val limit = entry.groups.maxOf { it.cutoff } - school.total
-                            GapBar(diff, limit)
-                        }
-                        Text(listOfNotNull(group.plan?.let { "计划 $it 人" }, label).joinToString("    "),
-                            color = MochiTheme.colorScheme.onSurfaceVariant, style = MochiTheme.textStyles.footnote)
+            if (records.size > 1) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("口径", Modifier.width(52.dp), style = styles.subhead, color = colors.onSurfaceVariant)
+                    Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        records.forEach { r -> FilterPill(r.scope, entry?.scope == r.scope, { scope = r.scope }) }
                     }
                 }
             }
         }
-    }
-}
 
-@Composable
-private fun Rules(entry: Admission?) {
-    MochiListCard {
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            ChartTitle("复试与录取规则", "reader-outline")
-            if (entry?.firstMax != null && entry.retestMax != null) {
-                val total = entry.firstMax + entry.retestMax
-                Text("综合满分 $total 分", style = MochiTheme.textStyles.titleMedium)
-                Row(Modifier.fillMaxWidth().height(12.dp).clip(CircleShape), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Spacer(Modifier.weight(entry.firstMax.toFloat()).fillMaxHeight().background(MochiTheme.colorScheme.primary))
-                    Spacer(Modifier.weight(entry.retestMax.toFloat()).fillMaxHeight().background(Seafoam))
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("初试 ${entry.firstMax} 分", style = MochiTheme.textStyles.subhead)
-                    Text("复试 ${entry.retestMax} 分", style = MochiTheme.textStyles.subhead)
-                }
-            } else Text("初复试计分方式待收录")
-            Text(entry?.format ?: "专业测试与面试要求待收录", style = MochiTheme.textStyles.subhead)
-            Text(entry?.pass?.let { "复试合格线 $it 分" } ?: "复试合格线待收录", style = MochiTheme.textStyles.subhead)
-            Text(entry?.rule ?: "排序、同分与方向调整规则待收录", style = MochiTheme.textStyles.subhead)
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                StatTile("统考计划（${p.year}）", p.plan?.let { "$it 人" } ?: "未单列", "含推免 ${p.totalPlan ?: "未公布"}", Modifier.weight(1f), true)
+                StatTile("推免占比", p.pushFreeShare?.let { "${(it * 100).toInt()}%" } ?: "未公布",
+                    p.recommendedPlan?.let { "推免 $it 人" }, Modifier.weight(1f))
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                StatTile("复试差额比", entry?.retestGapRatio ?: "未公布",
+                    entry?.eliminationRate?.let { "淘汰率 $it" }, Modifier.weight(1f))
+                StatTile("名额同比变化", planChangeText, planChangePct, Modifier.weight(1f),
+                    accent = planChangeText.startsWith("+") || planChangeText.startsWith("-"))
+            }
         }
-    }
-}
 
-@Composable
-private fun GapBar(points: Int, limit: Int) {
-    val fraction = remember { Animatable(0f) }
-    LaunchedEffect(points, limit) { fraction.animateTo(points.toFloat() / limit, tween(500)) }
-    Box(Modifier.padding(vertical = 7.dp).fillMaxWidth().height(7.dp).clip(CircleShape)
-        .background(MochiTheme.colorScheme.primary.copy(alpha = .09f))) {
-        Spacer(Modifier.fillMaxWidth(fraction.value).fillMaxHeight().clip(CircleShape)
-            .background(MochiTheme.colorScheme.primary))
+        if (boxItems.isNotEmpty()) {
+            CardShell(
+                "历年拟录取初试分数分布",
+                "analytics-outline",
+                "只看最终录取者的初试分，比单看复试线更接近真实门槛；缺失年份回退到有分数公示的口径。",
+            ) {
+                BoxPlotChart(boxItems)
+                Spacer(Modifier.height(4.dp))
+                Column(Modifier.fillMaxWidth()) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("年份 / 口径", Modifier.weight(1.5f), style = styles.subhead.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium), color = colors.onSurfaceVariant)
+                        Text("中位数", Modifier.weight(1f), style = styles.subhead.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Right), color = colors.onSurfaceVariant)
+                        Text("均分", Modifier.weight(1f), style = styles.subhead.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Right), color = colors.onSurfaceVariant)
+                        Text("最低–最高", Modifier.weight(1.3f), style = styles.subhead.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Right), color = colors.onSurfaceVariant)
+                    }
+                    boxRows.asReversed().forEach { (label, b) ->
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(colors.outlineVariant.copy(alpha = .35f)))
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 13.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1.5f)) {
+                                Text("${b.year} 年", style = styles.bodyLarge.copy(fontWeight = FontWeight.Bold), color = colors.onSurface, maxLines = 1)
+                                Text(label, style = styles.bodySmall, color = colors.onSurfaceVariant, maxLines = 1)
+                            }
+                            Text(b.median.pretty(), Modifier.weight(1f), style = styles.titleLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Right), color = colors.primary, maxLines = 1)
+                            Text(b.mean?.pretty() ?: "—", Modifier.weight(1f), style = styles.bodyLarge.copy(fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Right), color = colors.onSurface, maxLines = 1)
+                            Text("${b.min.toInt()}–${b.max.toInt()}", Modifier.weight(1.3f), style = styles.bodyLarge.copy(textAlign = TextAlign.Right), color = colors.onSurface, maxLines = 1)
+                        }
+                    }
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(colors.outlineVariant.copy(alpha = .35f)))
+                }
+                if (entry?.scores != null && entry.scores.count < 5) {
+                    Text("当前选中年度分数样本仅 ${entry.scores.count} 人，箱线分布参考意义有限。",
+                        style = styles.bodySmall, color = colors.error)
+                }
+            }
+        }
+
+        val bands = entry?.bands.orEmpty()
+        if (entry != null && bands.isNotEmpty() && bands.all { it.total != null && it.total > 0 }) {
+            CardShell("${safeYear} 年各分数段录取率", "bar-chart-outline", "${entry.scope}：判断哪个分数段不再被集中淘汰。") {
+                BandRateChart(bands)
+            }
+        }
+
+        val hasCompetition = entry != null && (entry.applicants != null || entry.interviewed != null ||
+            entry.admitted != null || entry.recommended != null || entry.ratio != null)
+        if (entry != null && (hasCompetition || yearlyRatios.size >= 2 || entry.groups.isNotEmpty())) {
+            CardShell("复试竞争与录取人数", "people-outline", "报录比与差额比只使用同一年、同口径人数；统考录取不含推免。") {
+                if (hasCompetition) {
+                    if (entry.applicants != null) KeyValueRow("统考报考人数", "${entry.applicants} 人")
+                    if (entry.interviewed != null) KeyValueRow("参加复试人数", "${entry.interviewed} 人")
+                    if (entry.admitted != null) KeyValueRow("统考实际录取", "${entry.admitted} 人", strong = true)
+                    if (entry.recommended != null) KeyValueRow("推免录取", "${entry.recommended} 人")
+                    if (entry.ratio != null) KeyValueRow("统考报录比", entry.ratio!!, strong = true)
+                    if (entry.retestGapRatio != null) {
+                        KeyValueRow("复试差额比", "${entry.retestGapRatio}（淘汰率 ${entry.eliminationRate}）")
+                    }
+                }
+                if (yearlyRatios.size >= 2) {
+                    Spacer(Modifier.height(8.dp))
+                    Text("历年统考报录比", style = styles.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold))
+                    MultiLineChart(listOf(LineSeries("报录比（数值）", yearlyRatios, colors.primary)))
+                }
+                if (entry.groups.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    Text("${safeYear} 年分方向复试线", style = styles.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold))
+                    entry.groups.forEach { g ->
+                        KeyValueRow(g.label, "${g.cutoff} 分" + (g.plan?.let { "  ·  计划 $it 人" } ?: ""))
+                    }
+                }
+            }
+        }
+
+        if (entry != null && (entry.initialWeight != null || entry.format != null || entry.rule != null || entry.pass != null)) {
+            CardShell("初复试权重与录取规则", "reader-outline") {
+                if (entry.initialWeight != null) {
+                    val w = entry.initialWeight.toFloat()
+                    Row(Modifier.fillMaxWidth().height(14.dp).clip(CircleShape)) {
+                        Spacer(Modifier.weight(w.coerceAtLeast(0.01f)).fillMaxHeight().background(colors.primary))
+                        Spacer(Modifier.weight((100f - w).coerceAtLeast(0.01f)).fillMaxHeight().background(Seafoam))
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("初试成绩权重 ${entry.initialWeight}%", style = styles.subhead.copy(fontSize = 16.sp, fontWeight = FontWeight.Medium))
+                        Text("复试成绩权重 ${100 - entry.initialWeight}%", style = styles.subhead.copy(fontSize = 16.sp), color = colors.onSurfaceVariant)
+                    }
+                }
+                if (entry.pass != null) KeyValueRow("复试合格线", "${entry.pass} 分")
+                entry.format?.let { Text("复试形式：$it", style = styles.bodyLarge) }
+                entry.rule?.let { Text(it, style = styles.subhead.copy(lineHeight = 23.sp), color = colors.onSurfaceVariant) }
+            }
+        }
     }
 }

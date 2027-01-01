@@ -46,6 +46,7 @@ suspend fun fetchWebPage(raw: String): FetchedPage = withContext(Dispatchers.IO)
                 return@repeat
             }
             if (status != 200) throw IOException("网页返回 $status")
+            val contentType = connection.contentType.orEmpty().lowercase()
             val length = connection.contentLengthLong
             if (length > MAX_PAGE_BYTES) throw IOException("网页超过 2MB 上限")
             val bytes = connection.inputStream.use { input ->
@@ -58,6 +59,11 @@ suspend fun fetchWebPage(raw: String): FetchedPage = withContext(Dispatchers.IO)
                     output.write(buffer, 0, count)
                 }
                 output.toByteArray()
+            }
+            val isBinaryHeader = contentType.contains("pdf") || contentType.contains("octet-stream") ||
+                contentType.contains("msword") || contentType.contains("officedocument") || contentType.contains("ms-excel")
+            if (isBinaryHeader || (bytes.size >= 5 && String(bytes, 0, 5, Charsets.ISO_8859_1) == "%PDF-")) {
+                throw IOException("该链接返回的是 PDF/Office 文件而非网页，请改用 download_source_file 下载到院校源数据后读取")
             }
             val html = decodeHtml(bytes)
             val doc = Jsoup.parse(html, uri.toString())

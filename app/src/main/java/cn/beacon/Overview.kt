@@ -41,12 +41,12 @@ data class SchoolOverview(
 
 private fun catalogComplete(p: Program): Boolean =
     p.dept.isNotBlank() && p.college.isNotBlank() && p.code.isNotBlank() && p.name.isNotBlank() &&
-        p.degree.isNotBlank() && p.mode.isNotBlank() && p.plan > 0 && p.catalogUrl.isNotBlank() && p.planUrl.isNotBlank() &&
+        p.degree.isNotBlank() && p.mode.isNotBlank() && (p.plan != null || p.totalPlan != null) && p.catalogUrl.isNotBlank() && p.planUrl.isNotBlank() &&
         p.tracks.isNotEmpty() && p.tracks.all { it.name.isNotBlank() && it.exam.isNotBlank() }
 
 private fun detailAdmission(a: Admission): Boolean =
-    a.groups.isNotEmpty() || a.scores != null || a.published != null || a.survey != null || a.bands.isNotEmpty() ||
-        a.pass != null || a.firstMax != null || a.retestMax != null || a.format != null || a.rule != null ||
+    a.groups.isNotEmpty() || a.scores != null || a.bands.isNotEmpty() || a.pass != null ||
+        a.initialWeight != null || a.format != null || a.rule != null ||
         (a.applicants != null && a.admitted != null) || (a.interviewed != null && a.admitted != null)
 
 //年度完备度 = 目录 35% + 复试线 20% + 录取统计 25% + 录取明细 20%；丰富指数 = 基本信息 15% + 年度均值 55% + 覆盖维度 30%

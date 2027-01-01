@@ -37,7 +37,6 @@ beacon-full-20261229-2130.zip
     │   ├── 4131010248/
     │   │   ├── school.json
     │   │   ├── programs.json
-    │   │   ├── documents.json
     │   │   └── tombstones.json        # 可选，删除记录
     │   └── 4132010293/
     │       └── ...
@@ -60,7 +59,7 @@ beacon-full-20261229-2130.zip
 {
   "format": "beacon-backup",
   "format_version": 1,
-  "schema_version": 8,
+  "schema_version": 10,
   "app_version": "0.8.0",
   "min_app_version": "0.8.0",
   "package_id": "8f0f1a3e-2c6b-4d65-9d0f-8f6a1b2c3d4e",
@@ -82,7 +81,6 @@ beacon-full-20261229-2130.zip
     "schema": {
       "school": 1,
       "program": 1,
-      "document": 1,
       "user": 1
     },
     "ai": {
@@ -93,9 +91,7 @@ beacon-full-20261229-2130.zip
   },
   "counts": {
     "schools": 2,
-    "programs": 191,
-    "documents": 0,
-    "tombstones": 0
+    "programs": 191, "tombstones": 0
   },
   "files": [
     {
@@ -123,7 +119,7 @@ beacon-full-20261229-2130.zip
 | `device` | 生成设备的本地随机 ID 与设备名，用于同步冲突定位 |
 | `scope.schools` | 本包包含的学校目录 key 列表 |
 | `scope.include_*` | 是否包含用户数据、对话、应用空间文件 |
-| `api.schema` | 数据接口版本：学校 / 招生项目 / 网页原文 / 用户偏好各自的结构版本 |
+| `api.schema` | 数据接口版本：学校 / 招生项目 / 用户偏好各自的结构版本 |
 | `api.ai` | AI 接口配置：服务商、接口地址、模型名；**不包含 API 密钥** |
 | `counts` | 各类记录数量，用于导入预览快速核对 |
 | `files` | `data/` 下所有文件的相对路径、字节数、SHA-256；manifest 自己不列入 |
@@ -139,7 +135,7 @@ beacon-full-20261229-2130.zip
 
 ### school.json
 
-对应 `School` 的校情字段，缺省字段可省略：
+对应 `SchoolProfile` 表的校情字段（含校徽 `logo`、官网 `website`），缺省字段可省略：
 
 ```json
 {
@@ -150,13 +146,15 @@ beacon-full-20261229-2130.zip
   "tier": "985",
   "subjects": "数学、物理学、...",
   "identifier": "4131010248",
+  "website": "https://www.sjtu.edu.cn",
+  "logo": "https://www.sjtu.edu.cn/logo.png",
   "updated_at": 1790000000000
 }
 ```
 
 ### programs.json
 
-该校所有年份的招生项目数组，元素直接使用当前 `Entry.json` 对应的 `Program` JSON 结构（含 `year`、`dept`、`college`、`code`、`name`、`degree`、`mode`、`plan`、`planScope`、`tracks`、`lines`、`catalogUrl`、`planUrl`、`admissions`）：
+该校所有年份的招生项目数组，元素直接使用当前 `Entry.json` 对应的 `Program` JSON 结构（含 `year`、`dept`、`college`、`code`、`name`、`degree`、`mode`、`plan`、`totalPlan`、`recommendedPlan`、`planNote`、`planEstimated`、`tracks`、`lines`、`catalogUrl`、`planUrl`、`admissions`）：
 
 ```json
 {
@@ -173,7 +171,8 @@ beacon-full-20261229-2130.zip
       "degree": "专硕",
       "mode": "全日制",
       "plan": 208,
-      "planScope": "统考计划",
+      "totalPlan": 300,
+      "recommendedPlan": 92,
       "tracks": [],
       "lines": [],
       "catalogUrl": "https://...",
@@ -187,29 +186,6 @@ beacon-full-20261229-2130.zip
 - 项目 ID 仍按 `年份|学校|院系|代码|学习方式` 计算，导入不改格式。
 - 历史录取数据随项目放在 `admissions` 中，不单独拆文件；避免同一学校跨文件引用。
 
-### documents.json
-
-该校保存的网页原文数组，对应 `Document` 表：
-
-```json
-{
-  "documents": [
-    {
-      "url": "https://...",
-      "title": "页面标题",
-      "text": "正文",
-      "school": "上海交通大学",
-      "category": "招生公告",
-      "date": "2026-03-01",
-      "fetched_at": 1790000000000,
-      "updated_at": 1790000000000
-    }
-  ]
-}
-```
-
-单篇正文较大的包，可以把 `text` 拆到 `documents/<url_hash>.txt`，`documents.json` 只保留索引和 `text_file` 字段；是否拆分由导出大小决定，两种形式导入器都要支持。
-
 ### tombstones.json
 
 同步与覆盖导入需要的删除标记（v1 可空数组）：
@@ -217,8 +193,7 @@ beacon-full-20261229-2130.zip
 ```json
 {
   "items": [
-    { "type": "program", "id": "2026|上海交通大学|030|085400|全日制", "deleted_at": 1790000000000 },
-    { "type": "document", "id": "https://...", "deleted_at": 1790000000000 }
+    { "type": "program", "id": "2026|上海交通大学|030|085400|全日制", "deleted_at": 1790000000000 }
   ]
 }
 ```
@@ -231,7 +206,6 @@ beacon-full-20261229-2130.zip
 {
   "updated_at": 1790000000000,
   "favorites": { "items": ["2027|..."], "updated_at": {} },
-  "compared": { "items": ["2027|..."], "updated_at": {} },
   "followed": { "items": ["上海交通大学"], "updated_at": {} },
   "goals": { "2027": "380" },
   "notes": {
@@ -256,7 +230,7 @@ beacon-full-20261229-2130.zip
 
 ## 导出规则
 
-1. 导出前生成快照：从 Room 读取 `Entry`、`Document`、校情数据和用户偏好，按学校分组；不直接用文件拷贝数据库。
+1. 导出前生成快照：从 Room 读取 `Entry`、`SchoolProfile` 校情数据和用户偏好，按学校分组；不直接用文件拷贝数据库。
 2. `full`：全部有项目的学校 + 校情 + 用户偏好；对话和应用空间默认不选，由界面勾选。
 3. `schools`：只导出选中的学校目录，不带 `user/` 和 `api.ai`。
 4. `user`：只导出 `user/` 与可选的 AI 接口非密钥配置。
@@ -289,8 +263,7 @@ v1 默认 `merge`（合并）：
 
 - 学校基本信息：只补本机空字段，不覆盖已有值；用户显式选择覆盖时按包的 `updated_at` 更新。
 - 招生项目：按项目 ID upsert；双方都有且内容不同时，比较 `updated_at`；缺少更新时间或时间相同则保留本机，并在结果报告中列为冲突。`tombstones` 中 `deleted_at` 新于本机记录更新时间时删除本机记录。
-- 网页原文：按 URL upsert，正文以更新时间较新者为准。
-- 收藏 / 关注 / 对比：并集合并；备注按 `updated_at` 新者覆盖，相同时间且内容不同时保留本机并报告冲突。
+- 收藏 / 关注：并集合并；备注按 `updated_at` 新者覆盖，相同时间且内容不同时保留本机并报告冲突。
 - 导入的 `Entry` 全部写入后统一调用索引重建，不直接写索引表。
 - `replace`（替换）只用于用户明确勾选“用此包覆盖所选学校/全部用户数据”，二次确认后同事务执行；失败整体回滚。
 - 导入结果给出报告：写入数量、跳过数量、冲突项和未识别字段。
